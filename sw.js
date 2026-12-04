@@ -1,17 +1,20 @@
 /**
  * AusFinance Suite Service Worker
- * Version: 7.0.0
- * Provides offline support, aggressive static asset caching, and background sync.
+ * Version: 7.14.0
+ * Provides offline support, aggressive static asset caching, and subpath awareness.
  */
 
-const CACHE_NAME = 'ausfinance-v7.1.0';
+const CACHE_NAME = 'ausfinance-v7.14.0';
+const BASE = new URL('./', self.registration.scope).pathname.replace(/\/$/, '');
+const withBase = (p) => `${BASE}${p}` || '/';
+
 const STATIC_ASSETS = [
-  '/',
-  '/favicon.svg',
-  '/manifest.webmanifest',
-  '/robots.txt',
-  '/calculators',
-  '/profile',
+  withBase('/'),
+  withBase('/favicon.svg'),
+  withBase('/manifest.webmanifest'),
+  withBase('/robots.txt'),
+  withBase('/calculators'),
+  withBase('/profile'),
 ];
 
 // Precache essential static shell
@@ -51,11 +54,11 @@ self.addEventListener('fetch', (event) => {
 
   // 1. Static hashed assets (_astro, fonts, images) -> Cache First
   if (
-    url.pathname.startsWith('/_astro/') ||
-    url.pathname.startsWith('/assets/') ||
+    url.pathname.includes('/_astro/') ||
+    url.pathname.includes('/assets/') ||
     url.hostname.includes('fonts.googleapis.com') ||
     url.hostname.includes('fonts.gstatic.com') ||
-    /\.(?:js|css|woff2?|png|jpg|jpeg|svg|webp|ico)$/i.test(url.pathname)
+    /\.(?:js|css|woff2?|png|jpg|jpeg|svg|webp|avif|ico)$/i.test(url.pathname)
   ) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
@@ -88,7 +91,7 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cached = await caches.match(request);
           if (cached) return cached;
-          const fallback = await caches.match('/');
+          const fallback = await caches.match(withBase('/'));
           if (fallback) return fallback;
           return new Response('Offline - AusFinance Suite', {
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
@@ -100,6 +103,9 @@ self.addEventListener('fetch', (event) => {
 
   // 3. All other requests -> Network first with cache fallback
   event.respondWith(
-    fetch(request).catch(() => caches.match(request))
+    fetch(request).catch(async () => {
+      const cached = await caches.match(request);
+      return cached || new Response('', { status: 503, statusText: 'Offline' });
+    })
   );
 });

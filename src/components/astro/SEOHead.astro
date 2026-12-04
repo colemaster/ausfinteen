@@ -24,6 +24,15 @@ const siteTitle = title.includes('AusFinance') ? title : `${title} | AusFinance 
 const faviconHref = withBase('/favicon.svg');
 const manifestHref = withBase('/manifest.webmanifest');
 const swHref = withBase('/sw.js');
+const speculationRulesJson = JSON.stringify({
+  prefetch: [
+    { where: { href_matches: `${base}/*` }, eagerness: 'moderate' },
+  ],
+  prerender: [
+    { where: { href_matches: `${base}/*` }, eagerness: 'conservative' },
+    { where: { selector_matches: '[data-prerender]' }, eagerness: 'moderate' },
+  ],
+});
 ---
 
 <!-- Global Metadata -->
@@ -61,9 +70,6 @@ const swHref = withBase('/sw.js');
 <link rel="manifest" href={manifestHref} />
 <link rel="apple-touch-icon" href={faviconHref} />
 
-<!-- Preconnect to origin for self-hosted font loading -->
-<link rel="preconnect" href="/" crossorigin />
-
 <!-- Schema.org JSON-LD Structured Data (WebApplication + WebSite with SearchAction) -->
 <script type="application/ld+json" set:html={JSON.stringify([
   {
@@ -98,72 +104,66 @@ const swHref = withBase('/sw.js');
 ])} />
 
 <!-- Speculation Rules API for sub-50ms instant page loads -->
-<script type="speculationrules" is:inline>
-  {
-    "prefetch": [
-      { "where": { "href_matches": "/*" }, "eagerness": "moderate" }
-    ],
-    "prerender": [
-      { "where": { "href_matches": "/*" }, "eagerness": "conservative" },
-      { "where": { "selector_matches": "[data-prerender]" }, "eagerness": "moderate" }
-    ]
-  }
-</script>
+<script type="speculationrules" is:inline set:html={speculationRulesJson} />
 
 <!-- Anti-FOUC Theme & Preferences Initializer (with astro:after-swap support) -->
 <script is:inline>
   (function() {
     function applyThemeAndPreferences() {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const urlTheme = params.get('theme');
-        const stored = localStorage.getItem('theme');
-        const isDark = (urlTheme === 'dark' || (!urlTheme && stored === 'dark') || (!urlTheme && !stored && window.matchMedia('(prefers-color-scheme: dark)').matches));
-        document.documentElement.classList.toggle('dark', isDark);
+        var html = document.documentElement;
+        var params = new URLSearchParams(window.location.search);
 
-        const ACCENTS = ['emerald', 'violet', 'amber', 'rose', 'cyan', 'default'];
-        const accent = params.get('accent');
-        if (accent && ACCENTS.indexOf(accent) !== -1) {
-          if (accent === 'default') {
-            delete document.documentElement.dataset.accent;
-          } else {
-            document.documentElement.dataset.accent = accent;
-          }
-        }
+        var urlTheme = params.get('theme');
+        var storedTheme = localStorage.getItem('theme');
+        var isDark = (urlTheme === 'dark' || (!urlTheme && storedTheme === 'dark') || (!urlTheme && !storedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches));
+        html.classList.toggle('dark', isDark);
 
-        const SCALES = ['sm', 'md', 'lg'];
-        const scale = params.get('scale');
-        if (scale && SCALES.indexOf(scale) !== -1) {
-          if (scale === 'sm') {
-            delete document.documentElement.dataset.scale;
-          } else {
-            document.documentElement.dataset.scale = scale;
-          }
-        }
+        var ACCENTS = ['emerald', 'violet', 'amber', 'rose', 'cyan', 'default'];
+        var urlAccent = params.get('accent');
+        var storedAccent = localStorage.getItem('aus_accent');
+        var accent = (urlAccent && ACCENTS.indexOf(urlAccent) !== -1)
+          ? urlAccent
+          : (storedAccent && ACCENTS.indexOf(storedAccent) !== -1 ? storedAccent : 'default');
+        if (accent === 'default') delete html.dataset.accent;
+        else html.dataset.accent = accent;
 
-        const CONTRASTS = ['normal', 'high'];
-        const contrast = params.get('contrast');
-        if (contrast && CONTRASTS.indexOf(contrast) !== -1) {
-          if (contrast === 'normal') {
-            delete document.documentElement.dataset.contrast;
-          } else {
-            document.documentElement.dataset.contrast = contrast;
-          }
-        }
+        var SCALES = ['sm', 'md', 'lg'];
+        var urlScale = params.get('scale');
+        var storedScale = localStorage.getItem('aus_scale');
+        var scale = (urlScale && SCALES.indexOf(urlScale) !== -1)
+          ? urlScale
+          : (storedScale && SCALES.indexOf(storedScale) !== -1 ? storedScale : 'sm');
+        if (scale === 'sm') delete html.dataset.scale;
+        else html.dataset.scale = scale;
 
-        /* Motion preference. Resolved here, pre-paint, so a visitor who chose "Calm"
-         * never sees a frame of full-strength animation on load. This mirrors
-         * `src/lib/motion-core.ts`, which owns the runtime behaviour — the duplication
-         * is deliberate because this block must stay dependency-free and inline to run
-         * before first paint. */
+        var CONTRASTS = ['normal', 'high'];
+        var urlContrast = params.get('contrast');
+        var storedContrast = localStorage.getItem('aus_contrast');
+        var contrast = (urlContrast && CONTRASTS.indexOf(urlContrast) !== -1)
+          ? urlContrast
+          : (storedContrast && CONTRASTS.indexOf(storedContrast) !== -1 ? storedContrast : 'normal');
+        if (contrast === 'normal') delete html.dataset.contrast;
+        else html.dataset.contrast = contrast;
+
+        /* Motion preference resolved pre-paint (mirrors src/lib/motion-core.ts). */
         var MOTION = ['system', 'full', 'reduce'];
+        var urlMotion = params.get('motion');
         var storedMotion = localStorage.getItem('aus_motion');
-        var motionPref = MOTION.indexOf(storedMotion) !== -1 ? storedMotion : 'system';
+        var motionPref = (urlMotion && MOTION.indexOf(urlMotion) !== -1)
+          ? urlMotion
+          : (storedMotion && MOTION.indexOf(storedMotion) !== -1 ? storedMotion : 'system');
         var reduced = motionPref === 'reduce'
           || (motionPref === 'system' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        var html = document.documentElement;
         html.dataset.motion = motionPref;
         if (reduced) html.dataset.motionReduce = ''; else delete html.dataset.motionReduce;
+
+        var urlWake = params.get('wakelock');
+        var wakeWanted = (urlWake === '1' || urlWake === 'true')
+          ? true
+          : ((urlWake === '0' || urlWake === 'false') ? false : localStorage.getItem('aus_wakelock') === '1');
+        if (wakeWanted) html.setAttribute('data-wakelock', '');
+        else html.removeAttribute('data-wakelock');
       } catch (e) {}
     }
 

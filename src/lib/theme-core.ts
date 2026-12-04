@@ -1,21 +1,19 @@
 /**
  * Framework-free theme / accent / font-scale / contrast logic.
  *
- * This module deliberately has **no React import** so it can be consumed from three
- * places without dragging a framework across the boundary:
- *   - `src/hooks/useTheme.tsx` (React hooks, thin wrappers over these functions)
- *   - `src/components/astro/Navbar.astro` (vanilla island script)
- *   - anything else that only needs to read or mutate the current appearance.
- *
- * Keeping one implementation matters: previously the appearance logic existed only
- * inside React state, which meant the Navbar had to be a React island. Now the Navbar
- * can be static markup and the React runtime can stay off the critical path.
+ * Persists user appearance choices across client-side navigations & reloads via
+ * `localStorage` while keeping explicit URL query params (`?theme=`, `?accent=`,
+ * `?scale=`, `?contrast=`) as higher-priority shareable overrides.
  */
 
 export type Theme = 'dark' | 'light';
 export type Accent = 'emerald' | 'violet' | 'amber' | 'rose' | 'cyan' | 'default';
 export type FontScale = 'sm' | 'md' | 'lg';
 export type Contrast = 'normal' | 'high';
+
+const ACCENT_STORAGE_KEY = 'aus_accent';
+const SCALE_STORAGE_KEY = 'aus_scale';
+const CONTRAST_STORAGE_KEY = 'aus_contrast';
 
 export const ACCENT_OPTIONS: { value: Accent; label: string; swatch: string }[] = [
   { value: 'emerald', label: 'Emerald', swatch: '#059669' },
@@ -28,6 +26,25 @@ export const ACCENT_OPTIONS: { value: Accent; label: string; swatch: string }[] 
 
 export const FONT_SCALES: FontScale[] = ['sm', 'md', 'lg'];
 
+function isValidAccent(val: unknown): val is Accent {
+  return (
+    val === 'emerald' ||
+    val === 'violet' ||
+    val === 'amber' ||
+    val === 'rose' ||
+    val === 'cyan' ||
+    val === 'default'
+  );
+}
+
+function isValidScale(val: unknown): val is FontScale {
+  return val === 'sm' || val === 'md' || val === 'lg';
+}
+
+function isValidContrast(val: unknown): val is Contrast {
+  return val === 'normal' || val === 'high';
+}
+
 /* ------------------------------------------------------------------ readers */
 
 export function getInitialTheme(): Theme {
@@ -35,7 +52,7 @@ export function getInitialTheme(): Theme {
   try {
     const urlTheme = new URLSearchParams(window.location.search).get('theme');
     if (urlTheme === 'dark' || urlTheme === 'light') return urlTheme;
-    const stored = localStorage.getItem('theme');
+    const stored = window.localStorage.getItem('theme');
     if (stored === 'dark' || stored === 'light') return stored;
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   } catch {
@@ -47,16 +64,11 @@ export function getInitialAccent(): Accent {
   if (typeof window === 'undefined') return 'default';
   try {
     const urlAccent = new URLSearchParams(window.location.search).get('accent');
-    if (
-      urlAccent === 'emerald' ||
-      urlAccent === 'violet' ||
-      urlAccent === 'amber' ||
-      urlAccent === 'rose' ||
-      urlAccent === 'cyan' ||
-      urlAccent === 'default'
-    ) {
-      return urlAccent;
+    if (urlAccent !== null) {
+      if (isValidAccent(urlAccent)) return urlAccent;
     }
+    const stored = window.localStorage.getItem(ACCENT_STORAGE_KEY);
+    if (isValidAccent(stored)) return stored;
   } catch {}
   return 'default';
 }
@@ -65,7 +77,11 @@ export function getInitialFontScale(): FontScale {
   if (typeof window === 'undefined') return 'sm';
   try {
     const urlScale = new URLSearchParams(window.location.search).get('scale');
-    if (urlScale === 'sm' || urlScale === 'md' || urlScale === 'lg') return urlScale;
+    if (urlScale !== null) {
+      if (isValidScale(urlScale)) return urlScale;
+    }
+    const stored = window.localStorage.getItem(SCALE_STORAGE_KEY);
+    if (isValidScale(stored)) return stored;
   } catch {}
   return 'sm';
 }
@@ -74,7 +90,11 @@ export function getInitialContrast(): Contrast {
   if (typeof window === 'undefined') return 'normal';
   try {
     const urlContrast = new URLSearchParams(window.location.search).get('contrast');
-    if (urlContrast === 'normal' || urlContrast === 'high') return urlContrast;
+    if (urlContrast !== null) {
+      if (isValidContrast(urlContrast)) return urlContrast;
+    }
+    const stored = window.localStorage.getItem(CONTRAST_STORAGE_KEY);
+    if (isValidContrast(stored)) return stored;
   } catch {}
   return 'normal';
 }
@@ -88,8 +108,8 @@ export function getCurrentTheme(): Theme {
 /* ------------------------------------------------------------------ writers */
 
 /**
- * Persist a preference via URL search params only (history.replaceState).
- * Pass null to remove the param (used when a preference is back at its default).
+ * Update a URL search param via `history.replaceState`, preserving Astro's
+ * ClientRouter `history.state` object rather than clobbering it with `null`.
  */
 export function updateUrlParam(key: string, value: string | null): void {
   if (typeof window === 'undefined') return;
@@ -100,7 +120,7 @@ export function updateUrlParam(key: string, value: string | null): void {
     } else {
       url.searchParams.set(key, value);
     }
-    window.history.replaceState(null, '', url);
+    window.history.replaceState(window.history.state, '', url);
   } catch {}
 }
 
@@ -117,18 +137,29 @@ export function applyDataAttribute(key: 'accent' | 'scale' | 'contrast', value: 
 function applyThemeClass(theme: Theme): void {
   document.documentElement.classList.toggle('dark', theme === 'dark');
   try {
-    localStorage.setItem('theme', theme);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('theme', theme);
+      // Clear any one-off ?theme= param so reload / route swap honours the user's new toggle
+      if (new URLSearchParams(window.location.search).has('theme')) {
+        updateUrlParam('theme', null);
+      }
+    }
   } catch {}
 }
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
+function isMotionReducedNow(): boolean {
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    if (root.dataset.motion === 'reduce' || root.hasAttribute('data-motion-reduce')) return true;
+    if (root.dataset.motion === 'full') return false;
+  }
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
  * Toggle between dark and light, animating via the View Transitions API when the
- * browser supports it and the user has not asked for reduced motion.
+ * browser supports it and reduced motion is not active.
  */
 export function toggleTheme(): Theme {
   const next: Theme = getCurrentTheme() === 'dark' ? 'light' : 'dark';
@@ -136,18 +167,27 @@ export function toggleTheme(): Theme {
 
   if (typeof document !== 'undefined' && 'startViewTransition' in document) {
     try {
-      if (prefersReducedMotion()) {
+      if (isMotionReducedNow()) {
         apply();
         return next;
       }
+      const root = document.documentElement;
+      root.dataset.themeWipe = '';
       const transition = (
         document as unknown as { startViewTransition: (fn: () => void) => { finished?: Promise<void> } }
       ).startViewTransition(apply);
       if (transition && transition.finished) {
-        transition.finished.catch(() => {});
+        transition.finished
+          .catch(() => {})
+          .finally(() => {
+            delete root.dataset.themeWipe;
+          });
+      } else {
+        delete root.dataset.themeWipe;
       }
       return next;
     } catch {
+      delete document.documentElement.dataset.themeWipe;
       apply();
       return next;
     }
@@ -162,16 +202,43 @@ export function setTheme(theme: Theme): void {
 }
 
 export function setAccent(accent: Accent): void {
-  applyDataAttribute('accent', accent === 'default' ? null : accent);
-  updateUrlParam('accent', accent === 'default' ? null : accent);
+  const normalized = accent === 'default' ? null : accent;
+  applyDataAttribute('accent', normalized);
+  try {
+    if (typeof window !== 'undefined') {
+      if (normalized === null) window.localStorage.removeItem(ACCENT_STORAGE_KEY);
+      else window.localStorage.setItem(ACCENT_STORAGE_KEY, normalized);
+    }
+  } catch {}
+  updateUrlParam('accent', normalized);
 }
 
 export function setFontScale(scale: FontScale): void {
-  applyDataAttribute('scale', scale === 'sm' ? null : scale);
-  updateUrlParam('scale', scale === 'sm' ? null : scale);
+  const normalized = scale === 'sm' ? null : scale;
+  applyDataAttribute('scale', normalized);
+  try {
+    if (typeof window !== 'undefined') {
+      if (normalized === null) window.localStorage.removeItem(SCALE_STORAGE_KEY);
+      else window.localStorage.setItem(SCALE_STORAGE_KEY, normalized);
+    }
+  } catch {}
+  updateUrlParam('scale', normalized);
 }
 
 export function setContrast(contrast: Contrast): void {
-  applyDataAttribute('contrast', contrast === 'normal' ? null : contrast);
-  updateUrlParam('contrast', contrast === 'normal' ? null : contrast);
+  const normalized = contrast === 'normal' ? null : contrast;
+  applyDataAttribute('contrast', normalized);
+  try {
+    if (typeof window !== 'undefined') {
+      if (normalized === null) window.localStorage.removeItem(CONTRAST_STORAGE_KEY);
+      else window.localStorage.setItem(CONTRAST_STORAGE_KEY, normalized);
+    }
+  } catch {}
+  updateUrlParam('contrast', normalized);
+}
+
+export function resetAppearance(): void {
+  setAccent('default');
+  setFontScale('sm');
+  setContrast('normal');
 }

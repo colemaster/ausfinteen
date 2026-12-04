@@ -157,21 +157,24 @@ export function simulateHECSPayoff(params: HECSPayoffParams): HECSPayoffResult {
   // 3. Multi-Scenario Simulation Over Projection Years
   const initialLumpSumApplied = Math.min(currentDebt, lumpSumAvailable);
   let volDebt = Math.max(0, currentDebt - initialLumpSumApplied);
+  let altDebt = currentDebt;
   let volTotalIndexation = 0;
   let volTotalRepaid = initialLumpSumApplied;
-  let volYears = (currentDebt === 0 || initialLumpSumApplied >= currentDebt) ? 0 : 0;
+  let volYears = 0;
   let volPaidOff = volDebt <= 0;
 
   let simIncome = annualIncome;
   let offsetBalance = lumpSumAvailable;
   let etfBalance = lumpSumAvailable;
   let hisaBalance = lumpSumAvailable;
-  let postPayoffInvestmentWealth = 0;
+  // Unapplied excess lump sum (when lumpSumAvailable > currentDebt) starts invested immediately
+  let postPayoffInvestmentWealth = Math.max(0, lumpSumAvailable - initialLumpSumApplied);
 
   const schedule: HECSYearRow[] = [];
 
   for (let yr = 1; yr <= yearsToProject; yr++) {
     const startBal = volDebt;
+    const altStartBal = altDebt;
     const annualVoluntary = monthlyVoluntaryPayment * 12;
     const compulsory = calcHECSRepayment(simIncome, useMarginal2025System);
     const totalRepay = Math.min(volDebt, compulsory + annualVoluntary);
@@ -192,6 +195,16 @@ export function simulateHECSPayoff(params: HECSPayoffParams): HECSPayoffResult {
       volPaidOff = true;
     }
 
+    // Track compulsory-only debt for alternative investing paths so freed compulsory payments
+    // are symmetrically reinvested once compulsory HECS clears.
+    const altCompulsoryPaid = Math.min(altDebt, compulsory);
+    const altAfter = Math.max(0, altDebt - altCompulsoryPaid);
+    const altIndexation = altAfter > 0 ? altAfter * indexationRate : 0;
+    altDebt = altAfter + altIndexation;
+    const altFreedCompulsory = altDebt <= 0
+      ? (altStartBal > 0 ? compulsory - altCompulsoryPaid : compulsory)
+      : 0;
+
     // Cashflow freed up once HECS is paid off
     // If debt cleared this year, only excess cashflow is freed; in subsequent years, full amount is freed
     const freedCashflow = volPaidOff
@@ -200,16 +213,16 @@ export function simulateHECSPayoff(params: HECSPayoffParams): HECSPayoffResult {
 
     postPayoffInvestmentWealth = (postPayoffInvestmentWealth + freedCashflow) * (1 + etfExpectedReturn);
 
-    // Alternative 1: Mortgage Offset (investing lump sum + monthly voluntary payments)
-    offsetBalance = (offsetBalance + annualVoluntary) * (1 + mortgageRate);
+    // Alternative 1: Mortgage Offset (lump sum + monthly voluntary payments + freed compulsory cashflow)
+    offsetBalance = (offsetBalance + annualVoluntary + altFreedCompulsory) * (1 + mortgageRate);
 
-    // Alternative 2: ASX ETF Investing (investing lump sum + monthly voluntary payments)
-    etfBalance = (etfBalance + annualVoluntary) * (1 + etfExpectedReturn);
+    // Alternative 2: ASX ETF Investing (lump sum + monthly voluntary payments + freed compulsory cashflow)
+    etfBalance = (etfBalance + annualVoluntary + altFreedCompulsory) * (1 + etfExpectedReturn);
 
-    // Alternative 3: HISA Savings (investing lump sum + monthly voluntary payments, taxed at marginal tax rate)
+    // Alternative 3: HISA Savings (lump sum + monthly voluntary payments + freed compulsory cashflow, after marginal tax)
     const marginalTaxRate = getCombinedMarginalRate(simIncome);
     const netHisaRate = Math.max(0, hisaRate * (1 - marginalTaxRate));
-    hisaBalance = (hisaBalance + annualVoluntary) * (1 + netHisaRate);
+    hisaBalance = (hisaBalance + annualVoluntary + altFreedCompulsory) * (1 + netHisaRate);
 
     schedule.push({
       year: yr,
@@ -256,11 +269,11 @@ export function simulateHECSPayoff(params: HECSPayoffParams): HECSPayoffResult {
   const initialMTR = getCombinedMarginalRate(annualIncome);
   const hisaNetRateAfterTax = Math.round(hisaRate * (1 - initialMTR) * 1000) / 10;
 
-  // Determine optimal strategy
-  const finalVol = postPayoffInvestmentWealth;
-  const finalOffset = offsetBalance;
-  const finalETF = etfBalance;
-  const finalHISA = hisaBalance;
+  // Determine optimal strategy (net of any remaining unpaid HECS debt at horizon)
+  const finalVol = postPayoffInvestmentWealth - volDebt;
+  const finalOffset = offsetBalance - altDebt;
+  const finalETF = etfBalance - altDebt;
+  const finalHISA = hisaBalance - altDebt;
 
   let optimalStrategy: 'voluntary_payoff' | 'mortgage_offset' | 'invest_etf' | 'hisa_savings' = 'invest_etf';
   const highest = Math.max(finalVol, finalOffset, finalETF, finalHISA);

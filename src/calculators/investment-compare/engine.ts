@@ -15,6 +15,8 @@ export interface ScenarioParams {
   mer: number;            // percent annual fee
   taxTreatment: TaxTreatment;
   marginalRate: number;   // decimal (e.g. 0.32)
+  /** When true on a `marginal` growth asset, defer growth tax until disposal (50% CGT discount). */
+  deferCgt?: boolean;
 }
 
 export interface ScenarioYearRow {
@@ -61,13 +63,14 @@ export function runScenario(
     mer,
     taxTreatment,
     marginalRate,
+    deferCgt = false,
   } = params;
 
   const netAnnualReturn = annualReturn - mer;
   void netAnnualReturn; // netAnnualReturn derived below per-month
 
   const taxRate =
-    taxTreatment === 'marginal' ? marginalRate :
+    taxTreatment === 'marginal' ? (deferCgt ? 0 : marginalRate) :
     taxTreatment === 'super' ? 0.15 :
     0;
 
@@ -98,8 +101,11 @@ export function runScenario(
     }
   }
 
-  // After-tax final balance (no further CGT for super/tax-free; marginal has tax on growth already applied)
-  const afterTaxFinalBalance = balance;
+  // After-tax final balance: if CGT was deferred on marginal growth asset, apply 50% CGT discount once on disposal
+  const afterTaxFinalBalance =
+    taxTreatment === 'marginal' && deferCgt
+      ? cgtAdjustedFinalValue(initial, totalContributions, balance, marginalRate, years >= 1 ? CGT_DISCOUNT_INDIVIDUAL : 0)
+      : balance;
 
   return {
     label,

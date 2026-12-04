@@ -13,7 +13,7 @@ const EV_LEASE_TOPICS = [
     moduleTitle: 'EV Novated Leasing & FBT Rules ⚡️',
     question: 'How does the Treasury Electric Car Discount (FBTAA s 8A) work?',
     answer: 'Under the Treasury Laws Amendment (Electric Car Discount) Act 2022 (Section 8A of the Fringe Benefits Tax Assessment Act), eligible zero and low emissions vehicles (BEVs and FCEVs) are 100% exempt from Fringe Benefits Tax (FBT) if first held after 1 July 2022 and priced below the Fuel-Efficient Luxury Car Tax threshold ($91,387 for FY25-26, indexed to $91,661 for FY26-27). This allows 100% of the lease finance and operating running costs to be paid with pre-tax salary, saving thousands each year!',
-    actionStep: 'Verify your vehicle driveaway retail invoice is strictly below $91,387 before signing.',
+    actionStep: 'Verify your vehicle driveaway retail invoice is strictly below $91,661 (FY2026-27 cap) before signing.',
   },
   {
     id: 'ev-phev-sunset',

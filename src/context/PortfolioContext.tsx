@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from 'react';
 
 export interface PortfolioData {
   // Income & Tax
@@ -19,7 +19,7 @@ export interface PortfolioData {
   // Superannuation
   superBalance: number;
   monthlySuperContrib: number;
-  // Living expenses — itemised (annual $)
+  // Living expenses — itemised (monthly $)
   expRent: number;
   expGroceries: number;
   expDining: number;
@@ -55,13 +55,12 @@ const PORTFOLIO_STORAGE_KEY = 'aus_portfolio_data';
 const PORTFOLIO_CHANGE_EVENT = 'aus:portfolio-change';
 
 let memoryPortfolio: PortfolioData = PORTFOLIO_EMPTY;
+let lastRawPortfolio: string | null = null;
 const subscribers = new Set<() => void>();
 
-export function getStoredPortfolio(): PortfolioData {
-  if (typeof window === 'undefined') return PORTFOLIO_EMPTY;
+function readStoredPortfolio(raw: string | null): PortfolioData {
+  if (!raw) return PORTFOLIO_EMPTY;
   try {
-    const raw = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
-    if (!raw) return PORTFOLIO_EMPTY;
     const parsed = JSON.parse(raw) as Partial<PortfolioData>;
     return { ...PORTFOLIO_EMPTY, ...parsed };
   } catch {
@@ -69,24 +68,95 @@ export function getStoredPortfolio(): PortfolioData {
   }
 }
 
-export function updateStoredPortfolio(updates: Partial<PortfolioData>): PortfolioData {
-  const current = typeof window !== 'undefined' ? getStoredPortfolio() : memoryPortfolio;
-  const next: PortfolioData = { ...current, ...updates };
-  memoryPortfolio = next;
+export function getStoredPortfolio(): PortfolioData {
+  if (typeof window === 'undefined') return PORTFOLIO_EMPTY;
+  try {
+    return readStoredPortfolio(window.localStorage.getItem(PORTFOLIO_STORAGE_KEY));
+  } catch {
+    return PORTFOLIO_EMPTY;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  try {
+    lastRawPortfolio = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+    memoryPortfolio = readStoredPortfolio(lastRawPortfolio);
+  } catch {}
+}
+
+function subscribe(callback: () => void): () => void {
+  subscribers.add(callback);
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === PORTFOLIO_STORAGE_KEY || e.key === null) {
+      getClientSnapshot();
+      callback();
+    }
+  };
+  const handleCustom = () => {
+    getClientSnapshot();
+    callback();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener(PORTFOLIO_CHANGE_EVENT, handleCustom);
+  }
+  return () => {
+    subscribers.delete(callback);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(PORTFOLIO_CHANGE_EVENT, handleCustom);
+    }
+  };
+}
+
+function getClientSnapshot(): PortfolioData {
   if (typeof window !== 'undefined') {
     try {
-      window.localStorage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(next));
-      window.dispatchEvent(new CustomEvent(PORTFOLIO_CHANGE_EVENT, { detail: next }));
+      const raw = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+      if (raw !== lastRawPortfolio) {
+        lastRawPortfolio = raw;
+        memoryPortfolio = readStoredPortfolio(raw);
+      }
+    } catch {}
+  }
+  return memoryPortfolio;
+}
+
+export function updateStoredPortfolio(updates: Partial<PortfolioData>): PortfolioData {
+  const current = typeof window !== 'undefined' ? getClientSnapshot() : memoryPortfolio;
+  const next: PortfolioData = { ...current, ...updates };
+  const serialized = JSON.stringify(next);
+  memoryPortfolio = next;
+  lastRawPortfolio = serialized;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(PORTFOLIO_STORAGE_KEY, serialized);
     } catch {
       // Ignore storage quota errors
     }
+    // Dispatches synchronously to all active subscribers via handleCustom
+    window.dispatchEvent(new CustomEvent(PORTFOLIO_CHANGE_EVENT, { detail: next }));
+  } else {
+    subscribers.forEach(cb => cb());
   }
-  subscribers.forEach(cb => cb());
   return next;
 }
 
+export function resetStoredPortfolio(): PortfolioData {
+  memoryPortfolio = PORTFOLIO_EMPTY;
+  lastRawPortfolio = null;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(PORTFOLIO_STORAGE_KEY);
+    } catch {}
+    window.dispatchEvent(new CustomEvent(PORTFOLIO_CHANGE_EVENT, { detail: PORTFOLIO_EMPTY }));
+  } else {
+    subscribers.forEach(cb => cb());
+  }
+  return PORTFOLIO_EMPTY;
+}
+
 export function totalAnnualExpenses(p: PortfolioData): number {
-  // Fields store monthly amounts; multiply by 12 for annual total
   return (
     p.expRent + p.expGroceries + p.expDining + p.expUtilities +
     p.expInternet + p.expTransport + p.expHealth + p.expInsurance +
@@ -103,22 +173,10 @@ interface PortfolioContextType {
 const PortfolioContext = createContext<PortfolioContextType | null>(null);
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
-  const [portfolio, setPortfolioState] = useState<PortfolioData>(PORTFOLIO_EMPTY);
-
-  useEffect(() => {
-    setPortfolioState(getStoredPortfolio());
-    const sync = () => setPortfolioState(getStoredPortfolio());
-    subscribers.add(sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      subscribers.delete(sync);
-      window.removeEventListener('storage', sync);
-    };
-  }, []);
+  const portfolio = useSyncExternalStore(subscribe, getClientSnapshot, () => PORTFOLIO_EMPTY);
 
   const setPortfolio = useCallback((updates: Partial<PortfolioData>) => {
-    const next = updateStoredPortfolio(updates);
-    setPortfolioState(next);
+    updateStoredPortfolio(updates);
   }, []);
 
   return (
@@ -130,25 +188,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 
 export function usePortfolio(): PortfolioContextType {
   const ctx = useContext(PortfolioContext);
-  const [localPortfolio, setLocalPortfolio] = useState<PortfolioData>(PORTFOLIO_EMPTY);
-
-  useEffect(() => {
-    if (ctx) return;
-    setLocalPortfolio(getStoredPortfolio());
-    const sync = () => setLocalPortfolio(getStoredPortfolio());
-    subscribers.add(sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      subscribers.delete(sync);
-      window.removeEventListener('storage', sync);
-    };
-  }, [ctx]);
+  const syncedPortfolio = useSyncExternalStore(subscribe, getClientSnapshot, () => PORTFOLIO_EMPTY);
 
   const setPortfolio = useCallback((updates: Partial<PortfolioData>) => {
-    const next = updateStoredPortfolio(updates);
-    setLocalPortfolio(next);
+    updateStoredPortfolio(updates);
   }, []);
 
   if (ctx) return ctx;
-  return { portfolio: localPortfolio, setPortfolio };
+  return { portfolio: syncedPortfolio, setPortfolio };
 }

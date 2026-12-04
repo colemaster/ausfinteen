@@ -22,7 +22,11 @@ export interface JuniorRateLookup {
  * award. Ages below the first band use the youngest band; ages 21+ use the
  * adult (100%) band.
  */
-export function getJuniorRatePct(age: number, awardName: AwardName): JuniorRateLookup {
+export function getJuniorRatePct(
+  age: number,
+  awardName: AwardName,
+  options?: { tenureOver6Months?: boolean },
+): JuniorRateLookup {
   const bands = JUNIOR_AWARD_RATES[awardName].rates;
   if (bands.length === 0) return { pct: 1, label: '100% (Adult Rate)' };
   const first = bands[0];
@@ -34,6 +38,21 @@ export function getJuniorRatePct(age: number, awardName: AwardName): JuniorRateL
   const minThreshold = underMatch ? Number(underMatch[1]) : 16;
   if (age < minThreshold) return { pct: first.pct, label: first.label };
   if (age >= 21) return { pct: last.pct, label: last.label };
+
+  // FWC [2026] FWCFB 75 (effective 1 Dec 2026): 18-20yo workers in Fast Food, General Retail,
+  // and Pharmacy awards with >6 months tenure with the same employer step to 100% adult rate.
+  if (
+    options?.tenureOver6Months &&
+    age >= 18 &&
+    age <= 20 &&
+    (awardName === 'fast_food' || awardName === 'retail' || awardName === 'pharmacy')
+  ) {
+    const adultBand = bands.find(b => b.pct === 1 && /6 months/i.test(b.age));
+    return {
+      pct: 1.0,
+      label: adultBand?.label ?? '100% (Adult Rate — >6 months tenure, [2026] FWCFB 75)',
+    };
+  }
 
   // Check for range match like "16–20 years" or "16-20 years"
   const rangeMatch = bands.find(b => {
@@ -74,6 +93,8 @@ export interface NetPayOptions {
   claimsTaxFreeThreshold?: boolean;
   weeklyAllowances?: number;
   penaltyMultiplier?: number;
+  /** FWC [2026] FWCFB 75 (from 1 Dec 2026): 18-20yo with >6 months tenure in Fast Food/Retail/Pharmacy */
+  tenureOver6Months?: boolean;
 }
 
 export interface NetPayResult {
@@ -96,7 +117,7 @@ export interface NetPayResult {
  *
  * Assumptions:
  * - PAYG withholding: $0 withheld when claiming the tax-free threshold and
- *   gross weekly pay is $350 or less; otherwise 16% is withheld on the excess
+ *   gross weekly pay is $350 or less; otherwise 15% is withheld on the excess
  *   over $350 (consistent with the site's teen calculators).
  * - Super guarantee paid at 12% (SUPER_RULES.sgRate) only when eligible.
  */
@@ -111,9 +132,10 @@ export function netPayWithAllowances(
     claimsTaxFreeThreshold = true,
     weeklyAllowances = 0,
     penaltyMultiplier = 1,
+    tenureOver6Months = false,
   } = options;
 
-  const junior = getJuniorRatePct(age, awardName);
+  const junior = getJuniorRatePct(age, awardName, { tenureOver6Months });
   const effectiveHourlyRate = hourlyRate * junior.pct * penaltyMultiplier;
   const grossWeekly = effectiveHourlyRate * weeklyHours + weeklyAllowances;
   const annualGross = grossWeekly * 52;

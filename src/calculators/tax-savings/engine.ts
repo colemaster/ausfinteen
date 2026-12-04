@@ -8,7 +8,9 @@
 import { SUPER_RULES, isDivision293 } from '../../data/super-rules';
 import {
   calcIncomeTax,
+  calcLITO,
   calcMedicareLevy,
+  calcNetTax,
   getMarginalRate,
   TAX_BRACKETS_2026_27,
   getCombinedMarginalRate,
@@ -90,7 +92,7 @@ export interface TaxBreakdown {
  * @returns SuperSacrificeResult
  *
  * Key rules:
- * - Concessional cap = $30,000 (2026-27); includes employer SG
+ * - Concessional cap = $32,500 (2026-27); includes employer SG
  * - Carry-forward allows using unused cap from prior 5 years (only if total super < $500k)
  * - Division 293: extra 15% on concessional contributions if income + contribs > $250k
  */
@@ -131,12 +133,10 @@ export function calculateSuperSacrifice(
     ? Math.min(actualSacrifice, div293Excess) * SUPER_RULES.division293Rate
     : 0;
 
-  // Income tax comparison
+  // Income tax comparison (includes LITO + Medicare)
   const includeHELP = params.includeHELP === true && (params.helpDebt ?? 0) > 0;
-  const incomeTaxWithSacrifice =
-    calcIncomeTax(taxableIncome) + calcMedicareLevy(taxableIncome);
-  const incomeTaxWithoutSacrifice =
-    calcIncomeTax(grossSalary) + calcMedicareLevy(grossSalary);
+  const incomeTaxWithSacrifice = calcNetTax(taxableIncome);
+  const incomeTaxWithoutSacrifice = calcNetTax(grossSalary);
   const helpWithSacrifice = includeHELP ? calcHELPRepayment(taxableIncome) : 0;
   const helpWithoutSacrifice = includeHELP ? calcHELPRepayment(grossSalary) : 0;
 
@@ -149,9 +149,10 @@ export function calculateSuperSacrifice(
       div293Tax,
   );
 
-  // Projected super balance at retirement
+  // Projected super balance at retirement (apply 15% super tax on both employer SG and extra sacrifice)
   const yearsToRetirement = Math.max(0, retirementAge - age);
-  const annualContribs = employerSG + actualSacrifice - taxInSuper - div293Tax;
+  const employerSgNet = employerSG * (1 - SUPER_RULES.taxRateInSuper);
+  const annualContribs = employerSgNet + actualSacrifice - taxInSuper - div293Tax;
   const projArray = projectGrowth(
     currentSuperBalance,
     annualContribs,
@@ -206,11 +207,19 @@ export function calculateNegativeGearing(
   const totalExpenses =
     mortgageInterest + councilRates + insurance + pmFees + maintenance + depreciation;
 
-  const taxableLoss = rentalIncomeAnnual - totalExpenses; // negative = loss
+  const taxableLoss = rentalIncomeAnnual - totalExpenses; // negative = loss, positive = taxable profit
   const taxRefund =
     taxableLoss < 0 ? Math.abs(taxableLoss) * margTax : 0;
+  const taxOnPositiveRental = taxableLoss > 0 ? taxableLoss * margTax : 0;
   const netCashPosition =
-    rentalIncomeAnnual - mortgageInterest - councilRates - insurance - pmFees - maintenance + taxRefund;
+    rentalIncomeAnnual -
+    mortgageInterest -
+    councilRates -
+    insurance -
+    pmFees -
+    maintenance +
+    taxRefund -
+    taxOnPositiveRental;
 
   return {
     rentalIncomeAnnual: Math.round(rentalIncomeAnnual),
@@ -235,7 +244,7 @@ export function calculateTaxBreakdown(
   taxableIncome: number,
   includeHELP: boolean,
 ): TaxBreakdown {
-  const incomeTax = calcIncomeTax(taxableIncome);
+  const incomeTax = Math.max(0, calcIncomeTax(taxableIncome) - calcLITO(taxableIncome));
   const medicareLevy = calcMedicareLevy(taxableIncome);
   const helpRepayment = includeHELP ? calcHELPRepayment(taxableIncome) : 0;
   const total = incomeTax + medicareLevy + helpRepayment;
@@ -286,7 +295,7 @@ export interface TaxWithHELPResult {
  *   combined marginal rate (income tax + medicare)
  */
 export function taxWithHELP(taxableIncome: number, helpDebt: number): TaxWithHELPResult {
-  const incomeTax = calcIncomeTax(taxableIncome);
+  const incomeTax = Math.max(0, calcIncomeTax(taxableIncome) - calcLITO(taxableIncome));
   const medicareLevy = calcMedicareLevy(taxableIncome);
   const hasHELP = helpDebt > 0;
   const helpRate = hasHELP ? calcHELPRate(taxableIncome) : 0;
@@ -395,7 +404,7 @@ export interface MarginalBracketRow {
  * @returns Array of rows (brackets + medicare + optional HELP + grand total)
  *
  * Assumptions:
- * - Per-bracket tax uses the 2026-27 Stage 3 rates (0/16/30/37/45%)
+ * - Per-bracket tax uses the 2026-27 Stage 3 rates (0/15/30/37/45%)
  * - Medicare levy uses ATO low-income shade-in rules (0% → 2%)
  * - HELP repayment uses 2026-27 ATO thresholds (0%–10%)
  */
@@ -403,28 +412,31 @@ export function marginalRateBrackets(income: number, includeHELP: boolean): Marg
   const rows: MarginalBracketRow[] = [];
   let cumulative = 0;
 
-  for (const b of TAX_BRACKETS_2026_27) {
-    if (income <= b.min) break;
-    const upper = Math.min(income, b.max);
-    const taxableAmount = upper - b.min + 1;
-    const tax = taxableAmount * b.rate;
-    cumulative += tax;
-    rows.push({
-      key: `bracket-${b.min}`,
-      label:
-        b.min === 0
-          ? '$0 – $18.2k'
-          : b.max === Infinity
-            ? `$${(b.min / 1000).toFixed(0)}k+`
-            : `$${(b.min / 1000).toFixed(0)}k – $${(b.max / 1000).toFixed(0)}k`,
-      min: b.min,
-      max: b.max === Infinity ? null : b.max,
-      rate: b.rate,
-      taxableAmount,
-      tax,
-      kind: 'bracket',
-    });
-    if (income <= b.max) break;
+  if (income > 0) {
+    for (const b of TAX_BRACKETS_2026_27) {
+      const lower = b.min === 0 ? 0 : b.min - 1;
+      if (income <= lower && b.min > 0) break;
+      const upper = Math.min(income, b.max);
+      const taxableAmount = Math.max(0, upper - lower);
+      const tax = taxableAmount * b.rate;
+      cumulative += tax;
+      rows.push({
+        key: `bracket-${b.min}`,
+        label:
+          b.min === 0
+            ? '$0 – $18.2k'
+            : b.max === Infinity
+              ? `$${(b.min / 1000).toFixed(0)}k+`
+              : `$${(b.min / 1000).toFixed(0)}k – $${(b.max / 1000).toFixed(0)}k`,
+        min: b.min,
+        max: b.max === Infinity ? null : b.max,
+        rate: b.rate,
+        taxableAmount,
+        tax,
+        kind: 'bracket',
+      });
+      if (income <= b.max) break;
+    }
   }
 
   const medicare = calcMedicareLevy(income);

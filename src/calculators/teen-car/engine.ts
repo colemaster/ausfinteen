@@ -84,9 +84,10 @@ export function evVsPetrolRunningCost(params: Partial<EvVsPetrolParams>): EvVsPe
 
 export interface CarTcoResult {
   purchasePrice: number;
+  loanInterest: number;
   annualRunningCosts: number;
   years: number;
-  tcoOverYears: number; // gross cash outlay: purchase + running costs over the period
+  tcoOverYears: number; // gross cash outlay: purchase + loan interest + running costs over the period
   costPerWeek: number;
   costPerMonth: number;
   runningCostsShare: number; // % of gross TCO that is running costs
@@ -95,7 +96,7 @@ export interface CarTcoResult {
   totalDepreciation: number;
   depreciationAnnual: number;
   totalRunningCosts: number;
-  netEconomicCost: number; // true economic cost: totalDepreciation + totalRunningCosts
+  netEconomicCost: number; // true economic cost: totalDepreciation + loanInterest + totalRunningCosts
   netCostPerWeek: number;
   netCostPerMonth: number;
   depreciationShare: number;
@@ -103,26 +104,27 @@ export interface CarTcoResult {
 
 /**
  * Total cost of ownership of a first car: purchase price plus all running
- * costs (rego, CTP, insurance, fuel, servicing, repairs) and depreciation over a period.
+ * costs (rego, CTP, insurance, fuel, servicing, repairs), loan interest (if financed),
+ * and depreciation over a period.
  *
- * Depreciation is modeled using reducing balance depreciation (~15%/yr typical for used cars)
- * with a realistic residual scrap floor of $1,000.
- *
- * The classic teen trap is buying cheap and paying dearly to run it, or financing a $15k+ car
- * where depreciation + loan interest + insurance blows away savings.
+ * Depreciation is modeled strictly on the vehicle's purchase price (never loan interest)
+ * using reducing balance depreciation (~15%/yr typical for used cars) with a residual
+ * scrap floor of $1,000.
  */
 export function firstCarTotalCostOfOwnership(
   purchasePrice: number,
   annualRunningCosts: number,
   years: number = 5,
-  depreciationRate: number = 0.15
+  depreciationRate: number = 0.15,
+  loanInterest: number = 0
 ): CarTcoResult {
   const safePrice = Math.max(purchasePrice, 0);
   const safeRunning = Math.max(annualRunningCosts, 0);
   const safeYears = Math.max(years, 1);
   const safeDepRate = Math.min(Math.max(depreciationRate, 0), 1);
+  const safeLoanInterest = Math.max(loanInterest, 0);
 
-  // Reducing balance depreciation with residual floor
+  // Reducing balance depreciation with residual floor (strictly on vehicle price)
   const estimatedResaleValue =
     safePrice === 0
       ? 0
@@ -131,14 +133,15 @@ export function firstCarTotalCostOfOwnership(
   const depreciationAnnual = Math.round(totalDepreciation / safeYears);
 
   const totalRunningCosts = safeRunning * safeYears;
-  const tcoOverYears = safePrice + totalRunningCosts;
-  const netEconomicCost = totalDepreciation + totalRunningCosts;
+  const tcoOverYears = safePrice + safeLoanInterest + totalRunningCosts;
+  const netEconomicCost = totalDepreciation + safeLoanInterest + totalRunningCosts;
 
   const weeks = safeYears * 52;
   const months = safeYears * 12;
 
   return {
     purchasePrice: safePrice,
+    loanInterest: Math.round(safeLoanInterest),
     annualRunningCosts: safeRunning,
     years: safeYears,
     tcoOverYears: Math.round(tcoOverYears),
@@ -150,7 +153,7 @@ export function firstCarTotalCostOfOwnership(
     totalDepreciation,
     depreciationAnnual,
     totalRunningCosts,
-    netEconomicCost,
+    netEconomicCost: Math.round(netEconomicCost),
     netCostPerWeek: Math.round((netEconomicCost / weeks) * 100) / 100,
     netCostPerMonth: Math.round((netEconomicCost / months) * 100) / 100,
     depreciationShare: netEconomicCost > 0 ? totalDepreciation / netEconomicCost : 0,

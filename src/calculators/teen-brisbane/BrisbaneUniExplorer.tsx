@@ -33,6 +33,7 @@ import {
 import { DETAILED_BRISBANE_UNIS, type DetailedBrisbaneUni, type UniCourse } from '@/data/brisbane-data';
 import {
   calculateQtacSelectionRank,
+  QLD_UNI_ADJUSTMENT_CAPS,
   SSAF_CAP_2026,
   SSAF_CAP_2027,
   QTAC_DATES_2026_2027,
@@ -411,12 +412,32 @@ export function BrisbaneUniExplorer() {
     });
   }, [selectedUniCode, selectedUni, selectedFieldFilter, searchQuery, allCoursesWithUni, sortField, sortDirection]);
 
-  // ATAR Matching Courses
+  // ATAR Matching Courses (uses each university's own QTAC cap & rules)
   const matchingCourses = useMemo(() => {
     return allCoursesWithUni
-      .filter(item => item.course.atarMin > 0 && effectiveATAR >= item.course.atarMin)
+      .map(item => {
+        const instKey = QLD_UNI_ADJUSTMENT_CAPS[item.uni.code as QldUniversityCode]
+          ? (item.uni.code as QldUniversityCode)
+          : 'Other';
+        const uniRank =
+          instKey === targetUni
+            ? effectiveATAR
+            : calculateQtacSelectionRank({
+                rawAtar: rawATAR,
+                mathsMethodsPassed: mathsMethods,
+                specialistMathsPassed: specialistMaths,
+                physicsPassed: physics,
+                chemistryPassed: chemistry,
+                lotePassed: lote,
+                easCategoriesCount: easPoints,
+                ruralRegionalApplicant: ruralBonus,
+                institution: instKey,
+              }).selectionRank;
+        return { ...item, uniRank };
+      })
+      .filter(item => item.course.atarMin > 0 && item.uniRank >= item.course.atarMin)
       .sort((a, b) => b.course.atarMin - a.course.atarMin);
-  }, [allCoursesWithUni, effectiveATAR]);
+  }, [allCoursesWithUni, targetUni, effectiveATAR, rawATAR, mathsMethods, specialistMaths, physics, chemistry, lote, easPoints, ruralBonus]);
 
   // Dynamic QILT Chart Data
   const dynamicQiltChartData = useMemo(() => {
@@ -1119,14 +1140,14 @@ export function BrisbaneUniExplorer() {
               <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
                 <span>Matching Courses ({matchingCourses.length} Degrees Eligible)</span>
                 <Badge variant="success" className="font-mono text-xs">
-                  Selection Rank ≥ {effectiveATAR.toFixed(2)}
+                  Course ATAR ≤ Selection Rank ({effectiveATAR.toFixed(2)} @ {targetUni})
                 </Badge>
               </h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {matchingCourses.map(({ uni, course }) => {
-                const margin = effectiveATAR - course.atarMin;
+              {matchingCourses.map(({ uni, course, uniRank }) => {
+                const margin = uniRank - course.atarMin;
                 return (
                   <SpotlightCard key={`${uni.code}-${course.code}`} className="p-4 space-y-3 rounded-2xl border-emerald-500/30">
                     <div className="flex items-start justify-between">

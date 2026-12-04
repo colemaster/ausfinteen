@@ -267,11 +267,15 @@ describe('calculateMinorDivision6AATax', () => {
     expect(res.taxPayable).toBeCloseTo(285.44, 2); // $385.44 tax - $100 franking credit offset
   });
 
-  it('triggers the top 47% rate on income exceeding $1,307', () => {
-    // $2,000 unearned income: $2,000 * 47% = $940 tax
+  it('triggers the top 45% Div 6AA rate below $28,011 Medicare threshold, and 47% above $35,013', () => {
+    // $2,000 unearned income (below $28,011 Medicare threshold): $2,000 * 45% = $900 tax
     const res = calculateMinorDivision6AATax(2000, 300);
     expect(res.isPenaltyBracket).toBe(true);
-    expect(res.taxPayable).toBe(640); // 940 - 300
+    expect(res.taxPayable).toBe(600); // 900 - 300
+
+    // $40,000 unearned income (above $35,013): 45% + 2% Medicare = 47% -> $18,800
+    const resHigh = calculateMinorDivision6AATax(40000, 0);
+    expect(resHigh.taxPayable).toBe(18800);
   });
 });
 

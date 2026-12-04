@@ -96,4 +96,13 @@ describe('firstCarTotalCostOfOwnership', () => {
     expect(res.estimatedResaleValue).toBe(1000);
     expect(res.totalDepreciation).toBe(1000);
   });
+
+  it('separates loan interest from vehicle depreciation and resale value', () => {
+    const cash = firstCarTotalCostOfOwnership(15000, 3500, 5, 0.15, 0);
+    const loaned = firstCarTotalCostOfOwnership(15000, 3500, 5, 0.15, 3065);
+    expect(loaned.estimatedResaleValue).toBe(cash.estimatedResaleValue);
+    expect(loaned.totalDepreciation).toBe(cash.totalDepreciation);
+    expect(loaned.tcoOverYears).toBe(cash.tcoOverYears + 3065);
+    expect(loaned.netEconomicCost).toBe(cash.netEconomicCost + 3065);
+  });
 });

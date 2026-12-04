@@ -3,7 +3,7 @@ import { calculateEVNovatedLease, EV_LEASE_CONSTANTS } from './engine';
 import { OdometerCounter } from '@/components/shared/OdometerCounter';
 import { CalculatorActions } from '../../components/shared/CalculatorActions';
 import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, encodePlanToHash, decodePlanFromHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
 import {
   Zap,
   Car,
@@ -43,8 +43,8 @@ export function EVNovatedLeaseCalc() {
   const [leaseTerm, setLeaseTerm] = useState<number>(5);
   const [powertrain, setPowertrain] = useState<'BEV' | 'PHEV' | 'ICE'>('BEV');
   const [phevGrandfathered, setPhevGrandfathered] = useState<boolean>(false);
-  const [safeHarbourRate, setSafeHarbourRate] = useState<number>(EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm);
-  const [useIndexedLct, setUseIndexedLct] = useState<boolean>(false);
+  const [safeHarbourRate, setSafeHarbourRate] = useState<number>(EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm2026);
+  const [useIndexedLct, setUseIndexedLct] = useState<boolean>(true);
   const [showShareModal, setShowShareModal] = useState<boolean>(false);
   const [showRfbaHelp, setShowRfbaHelp] = useState<boolean>(false);
   const [shareUrl, setShareUrl] = useState<string>('');
@@ -66,6 +66,7 @@ export function EVNovatedLeaseCalc() {
         powertrain?: 'BEV' | 'PHEV' | 'ICE';
         phevGrandfathered?: boolean;
         safeHarbourRate?: number;
+        useIndexedLct?: boolean;
       }>(encoded).then(plan => {
         if (!plan) return;
         if (typeof plan.vehiclePrice === 'number') setVehiclePrice(plan.vehiclePrice);
@@ -74,6 +75,7 @@ export function EVNovatedLeaseCalc() {
         if (plan.powertrain === 'BEV' || plan.powertrain === 'PHEV' || plan.powertrain === 'ICE') setPowertrain(plan.powertrain);
         if (typeof plan.phevGrandfathered === 'boolean') setPhevGrandfathered(plan.phevGrandfathered);
         if (typeof plan.safeHarbourRate === 'number') setSafeHarbourRate(plan.safeHarbourRate);
+        if (typeof plan.useIndexedLct === 'boolean') setUseIndexedLct(plan.useIndexedLct);
       });
     }
   }, []);
@@ -141,8 +143,8 @@ export function EVNovatedLeaseCalc() {
     setLeaseTerm(5);
     setPowertrain('BEV');
     setPhevGrandfathered(false);
-    setSafeHarbourRate(EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm);
-    setUseIndexedLct(false);
+    setSafeHarbourRate(EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm2026);
+    setUseIndexedLct(true);
   }, []);
 
   const summaryText = useMemo(() => {
@@ -162,12 +164,20 @@ export function EVNovatedLeaseCalc() {
 
   const handleSharePlan = async () => {
     sound.playSuccess();
-    const state = { vehiclePrice, annualSalary, leaseTerm, annualKm, leaseRate, powertrain, phevGrandfathered, safeHarbourRate };
-    const hash = await encodePlanToHash(state);
-    const url = `${window.location.origin}${window.location.pathname}#plan=${hash}`;
+    const state = {
+      vehiclePrice,
+      annualSalary,
+      leaseTerm,
+      annualKm,
+      leaseRate,
+      powertrain,
+      phevGrandfathered,
+      safeHarbourRate,
+      useIndexedLct,
+    };
+    const url = await writePlanToUrlHash(state);
     setShareUrl(url);
     setShowShareModal(true);
-    navigator.clipboard.writeText(url);
     toast.success('Shareable link copied to clipboard!');
   };
 
@@ -368,7 +378,7 @@ export function EVNovatedLeaseCalc() {
         {/* Secured Loan */}
         <div className="p-5 rounded-2xl bg-card border border-border space-y-3">
           <span className="text-[10px] font-bold text-muted-foreground uppercase">Option 3: Bank Car Loan</span>
-          <h3 className="text-base font-bold text-foreground">5-Year Secured Loan</h3>
+          <h3 className="text-base font-bold text-foreground">{leaseTerm}-Year Secured Loan</h3>
           <div className="text-2xl font-extrabold text-warning font-mono">
             <OdometerCounter value={result.fiveYearTotalCostOfOwnership.securedCarLoan} />
           </div>
@@ -562,36 +572,42 @@ export function EVNovatedLeaseCalc() {
             {/* Safe Harbour Charging Rate with Toggle */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 py-1.5">
               <div className="space-y-0.5">
-                <span className="text-muted-foreground block">ATO PCG 2024/2 Home Charging</span>
+                <span className="text-muted-foreground block">
+                  {powertrain === 'ICE' ? 'Petrol / Fuel Estimate' : 'ATO PCG 2024/2 Home Charging'}
+                </span>
                 <span className="text-[10px] text-muted-foreground">
-                  {annualKm.toLocaleString()} km @ {(safeHarbourRate * 100).toFixed(2)}c/km
+                  {powertrain === 'ICE'
+                    ? `${annualKm.toLocaleString()} km @ 9.5 L/100km × $2.30/L`
+                    : `${annualKm.toLocaleString()} km @ ${(safeHarbourRate * 100).toFixed(2)}c/km`}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setSafeHarbourRate(EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      safeHarbourRate === EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm
-                        ? 'bg-primary text-white'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    4.20c
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSafeHarbourRate(EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm2026)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      safeHarbourRate === EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm2026
-                        ? 'bg-primary text-white'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    5.47c (FY27+)
-                  </button>
-                </div>
+                {powertrain !== 'ICE' && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setSafeHarbourRate(EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm2025)}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        safeHarbourRate === EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm2025
+                          ? 'bg-primary text-white'
+                          : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      4.20c
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSafeHarbourRate(EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm2026)}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        safeHarbourRate === EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm2026
+                          ? 'bg-primary text-white'
+                          : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      5.47c (FY27+)
+                    </button>
+                  </div>
+                )}
                 <span className="font-mono font-bold text-foreground">${result.annualRunningCosts.chargingElectricity}</span>
               </div>
             </div>

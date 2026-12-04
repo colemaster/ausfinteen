@@ -15,6 +15,7 @@ import {
   estimateLMI,
 } from '../../utils/financial';
 import { PROPERTY_HOLDING_COST_DEFAULTS } from '../../data/constants';
+import { calcNetTax } from '../../data/tax-brackets';
 
 export type { AustralianState };
 
@@ -55,9 +56,9 @@ export interface MonthlyBufferResult {
 }
 
 /**
- * Monthly buffer affordability check: mortgage + holding costs vs income,
+ * Monthly buffer affordability check: mortgage + holding costs vs net after-tax income,
  * with a % buffer on the monthly cost.
- * Assumptions: monthly holding costs use shared property defaults; income is gross monthly.
+ * Assumptions: monthly holding costs use shared property defaults; income is net after FY 2026-27 ATO tax & Medicare.
  */
 export function monthlyBufferCheck(
   price: number,
@@ -75,7 +76,11 @@ export function monthlyBufferCheck(
   const total = mortgage + holdingCosts;
   const bufferRequired = total * (bufferPct / 100);
   const requiredIncome = total + bufferRequired;
-  const monthlyIncome = (grossAnnualIncome + partnerAnnualIncome) / 12;
+  const safeGross = Math.max(0, grossAnnualIncome);
+  const safePartner = Math.max(0, partnerAnnualIncome);
+  const netPrimary = safeGross - calcNetTax(safeGross);
+  const netPartner = safePartner - calcNetTax(safePartner);
+  const monthlyIncome = (netPrimary + netPartner) / 12;
   return {
     monthlyMortgage: Math.round(mortgage),
     monthlyHoldingCosts: Math.round(holdingCosts),

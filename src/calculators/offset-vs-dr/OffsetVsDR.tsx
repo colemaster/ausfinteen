@@ -248,9 +248,9 @@ export function OffsetVsDR() {
       const ey = extraScenario.yearly[i] ?? extraScenario.yearly[extraScenario.yearly.length - 1];
       return {
         year: `Yr ${dy.year}`,
-        Offset: oy.netWealth,
-        'Debt Recycling': dy.netWealthAfterCGT,
-        'Extra Repayment': ey?.netWealth ?? 0,
+        offsetNW: oy.netWealth,
+        drNW: dy.netWealthAfterCGT,
+        extraRepayment: ey?.netWealth ?? 0,
         _oNW: oy.netWealth,
         _dNW: dy.netWealthAfterCGT,
         _eNW: ey?.netWealth ?? 0,
@@ -757,9 +757,9 @@ export function OffsetVsDR() {
               <YAxis tickLine={false} axisLine={false} tickFormatter={v => formatCompact(v as number)} tick={{ fontSize: 11 }} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="Offset" fill="var(--color-offset)" radius={[4, 4, 0, 0]} animationDuration={1200} animationEasing="ease-in-out" />
-              <Bar dataKey="Debt Recycling" fill="var(--color-dr)" radius={[4, 4, 0, 0]} animationDuration={1200} animationEasing="ease-in-out" />
-              <Bar dataKey="Extra Repayment" fill="#f59e0b" radius={[4, 4, 0, 0]} animationDuration={1200} animationEasing="ease-in-out" />
+              <Bar dataKey="offsetNW" fill="var(--color-offsetNW)" radius={[4, 4, 0, 0]} animationDuration={1200} animationEasing="ease-in-out" />
+              <Bar dataKey="drNW" fill="var(--color-drNW)" radius={[4, 4, 0, 0]} animationDuration={1200} animationEasing="ease-in-out" />
+              <Bar dataKey="extraRepayment" fill="var(--color-extraRepayment)" radius={[4, 4, 0, 0]} animationDuration={1200} animationEasing="ease-in-out" />
             </BarChart>
           </ChartContainer>
         </div>

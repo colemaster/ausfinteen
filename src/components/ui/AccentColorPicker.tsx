@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import { sound } from '@/lib/sound-synthesizer';
 import { cn } from '@/lib/utils';
 import { ACCENT_OPTIONS, type Accent } from '@/hooks/useTheme';
+import { setAccent as persistAccent } from '@/lib/theme-core';
 
 export interface AccentColorPickerProps {
   className?: string;
@@ -23,21 +24,8 @@ export function AccentColorPicker({ className, showLabel = true }: AccentColorPi
     sound.playClick();
 
     const applyAccent = () => {
-      if (accentValue === 'default') {
-        delete document.documentElement.dataset.accent;
-      } else {
-        document.documentElement.dataset.accent = accentValue;
-      }
+      persistAccent(accentValue);
       setCurrentAccent(accentValue);
-      try {
-        const url = new URL(window.location.href);
-        if (accentValue === 'default') {
-          url.searchParams.delete('accent');
-        } else {
-          url.searchParams.set('accent', accentValue);
-        }
-        window.history.replaceState(null, '', url);
-      } catch {}
     };
 
     // Modern View Transitions fallback

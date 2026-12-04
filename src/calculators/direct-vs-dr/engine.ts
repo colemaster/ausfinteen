@@ -26,6 +26,7 @@ export interface DirectResult {
 export interface DRStandaloneYearlyRow {
   year: number;
   portfolioValue: number;
+  loanBalance: number;
   totalInterestPaid: number;
   totalTaxDeductions: number;
   netInterestCost: number;
@@ -184,10 +185,11 @@ export function runDebtRecyclingStandalone(
       yearly.push({
         year: m / 12,
         portfolioValue: Math.round(portfolioValue),
+        loanBalance: Math.round(loanBalance),
         totalInterestPaid: Math.round(totalInterestPaid),
         totalTaxDeductions: Math.round(totalTaxDeductions),
         netInterestCost: Math.round(netInterestSoFar),
-        netWealth: Math.round(portfolioValue - cgt - loanBalance),
+        netWealth: Math.round(portfolioValue - cgt - loanBalance - netInterestSoFar),
       });
     }
   }
@@ -195,14 +197,15 @@ export function runDebtRecyclingStandalone(
   const unrealisedGain = portfolioValue - costBase;
   const cgtIfSold =
     unrealisedGain > 0 ? unrealisedGain * (1 - cgtDiscount) * margTax : 0;
+  const netInterestCost = totalInterestPaid - totalTaxDeductions;
 
   return {
     finalValue: Math.round(portfolioValue),
     totalInterestPaid: Math.round(totalInterestPaid),
     totalTaxDeductions: Math.round(totalTaxDeductions),
-    netInterestCost: Math.round(totalInterestPaid - totalTaxDeductions),
+    netInterestCost: Math.round(netInterestCost),
     cgtIfSold: Math.round(cgtIfSold),
-    netWealthAfterCGT: Math.round(portfolioValue - cgtIfSold - loanBalance),
+    netWealthAfterCGT: Math.round(portfolioValue - cgtIfSold - loanBalance - netInterestCost),
     yearly,
   };
 }

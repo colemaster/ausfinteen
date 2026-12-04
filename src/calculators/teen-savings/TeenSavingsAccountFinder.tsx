@@ -80,7 +80,7 @@ export function TeenSavingsAccountFinder() {
   const [monthlyDeposit, setMonthlyDeposit] = useState<number>(50);
   const [monthlyCompounding, setMonthlyCompounding] = useState<boolean>(true);
   const [ageFilter, setAgeFilter] = useState<AgeFilter>('15yo');
-  const [goalTarget, setGoalTarget] = useState<number>(500);
+  const [goalTarget, setGoalTarget] = useState<number>(2500);
   const [activePreset, setActivePreset] = useState<string | undefined>('mojo');
   const [selectedBankName, setSelectedBankName] = useState<string | null>(null);
 
@@ -123,7 +123,7 @@ export function TeenSavingsAccountFinder() {
     setCardPurchases(0);
     setIsBalanceGrowing(true);
     setMonthlyWithdrawals(0);
-    setGoalTarget(500);
+    setGoalTarget(2500);
     setSelectedBankName(null);
   }, []);
 
@@ -406,6 +406,31 @@ export function TeenSavingsAccountFinder() {
               {isBalanceGrowing ? 'Balance increases each month' : 'Net withdrawals occur'}
             </span>
           </div>
+
+          <div className="sm:col-span-2 md:col-span-4">
+            <label className="text-xs font-semibold text-muted-foreground block mb-1">
+              Monthly Withdrawals
+            </label>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[0, 1, 2, 4].map(count => (
+                <button
+                  key={count}
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    setMonthlyWithdrawals(count);
+                  }}
+                  className={`py-1.5 text-[11px] font-bold rounded-lg border transition-all ${
+                    monthlyWithdrawals === count
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-muted/50 border-border text-foreground hover:bg-muted'
+                  }`}
+                >
+                  {count === 0 ? '0 (None)' : count === 4 ? '4+' : `${count}/mo`}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -612,6 +637,11 @@ export function TeenSavingsAccountFinder() {
                       <Badge variant="success" className="text-[9px] flex items-center gap-1">
                         <Check className="w-3 h-3" />
                         {evaluation.hasWaiverApplied ? 'Under 18 Waiver Active' : 'Bonus Rate Unlocked'}
+                      </Badge>
+                    ) : !evaluation.isAgeEligible ? (
+                      <Badge variant="danger" className="text-[9px] flex items-center gap-1">
+                        <X className="w-3 h-3" />
+                        Ineligible (Age)
                       </Badge>
                     ) : (
                       <Badge variant="outline" className="text-[9px] text-amber-600 dark:text-amber-400 border-amber-500/40 flex items-center gap-1">

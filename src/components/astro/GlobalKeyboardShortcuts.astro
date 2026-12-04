@@ -3,6 +3,10 @@
 
 <script>
   import { navigate } from 'astro:transitions/client';
+  import { initGlobalWakeLock } from '@/lib/wakelock-core';
+
+  const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const withBase = (p: string) => `${BASE}${p}` || '/';
 
   /* Loaded on demand: the shortcuts modal and command palette are the only consumers, and
      importing them statically would put the overlay loader on every page's critical path. */
@@ -73,19 +77,19 @@
     if (gPressedAt > 0 && Date.now() - gPressedAt <= 1200) {
       gPressedAt = 0;
       if (key === 'h') {
-        navigate('/');
+        navigate(withBase('/'));
       } else if (key === 'p') {
-        navigate('/profile');
+        navigate(withBase('/profile'));
       } else if (key === 'c') {
-        navigate('/calculators');
+        navigate(withBase('/calculators'));
       } else if (key === 't') {
-        navigate('/teen-budgeting');
+        navigate(withBase('/teen-budgeting'));
       } else if (key === 'x') {
-        navigate('/tax-guide');
+        navigate(withBase('/tax-guide'));
       } else if (key === 's') {
-        navigate('/super-retirement');
+        navigate(withBase('/super-retirement'));
       } else if (key === 'b') {
-        navigate('/brisbane-qld');
+        navigate(withBase('/brisbane-qld'));
       }
     }
   }
@@ -101,6 +105,7 @@
      * this the `data-motion` attribute is never written, so the CSS motion overrides
      * never activate for anyone who has not opened the appearance panel. */
     void motion().then((m) => m.initMotionPreference());
+    initGlobalWakeLock();
 
     document.addEventListener('keydown', handleKeyDown);
 
@@ -119,7 +124,10 @@
         return;
       }
       const heading = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main');
-      heading?.focus();
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.focus();
+      }
     });
 
     /* In-page `#anchor` links do not trigger a ClientRouter navigation, so the router
@@ -136,7 +144,7 @@
       target.focus();
       // `auto` rather than `smooth`: a smooth scroll on every nav is a vestibular trigger.
       target.scrollIntoView({ behavior: 'auto', block: 'start' });
-      history.pushState(null, '', hash);
+      history.pushState(window.history.state, '', hash);
     });
   }
 </script>

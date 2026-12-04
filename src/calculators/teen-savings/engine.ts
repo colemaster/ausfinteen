@@ -275,7 +275,7 @@ export function evaluateAccountQualification(
   let qualifies = isAgeEligible;
 
   if (isBOQWaiver) {
-    reasons.push('Bonus conditions waived for 14–17 year olds (Automatic 5.80% p.a.)');
+    reasons.push(`Bonus conditions waived for 14–17 year olds (Automatic ${account.maxRate.toFixed(2)}% p.a.)`);
   } else {
     // Deposit check
     const minDeposit = account.minMonthlyDeposit ?? 0;

@@ -392,7 +392,8 @@ export function calculateStackedBnpl(
       lateFees += safeFee * Math.pow(1.25, i - 1);
     }
     lateFees = Math.round(lateFees * 100) / 100;
-    const totalOwed = Math.round((safeBalance + lateFees) * 100) / 100;
+    const monthlyFee = safeBalance > 0 ? Math.max(0, Math.round((acc.monthlyFee ?? 0) * 100) / 100) : 0;
+    const totalOwed = Math.round((safeBalance + lateFees + monthlyFee) * 100) / 100;
 
     // Statutory CCR Default Rule: Debt >= $150 and 60+ days overdue (>= 3-4 missed fortnights)
     const hasCcrDefaultRisk = totalOwed >= 150 && safeMissed >= 3;

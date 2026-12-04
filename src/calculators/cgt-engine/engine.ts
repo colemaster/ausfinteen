@@ -5,7 +5,14 @@
  * 5-Element Cost Base (s 110-25 & s 110-55), and Division 6AA Minor Unearned Tax.
  */
 
-import { calcIncomeTax, calcMedicareLevy, getCombinedMarginalRate } from '../../data/tax-brackets';
+import {
+  FOREIGN_RESIDENT_TAX_BRACKETS_2026_27,
+  calcIncomeTax,
+  calcMedicareLevy,
+  calcNetTax,
+  getCombinedMarginalRate,
+  getMarginalRate,
+} from '../../data/tax-brackets';
 
 export interface CGTCostBaseElements {
   purchasePrice: number;              // Element 1: Acquisition price (s 110-25(2))
@@ -103,7 +110,7 @@ export function calcDivision6AATax(eligibleIncome: number, includeMedicare = tru
     bracketDescription = 'Top marginal rate (45%) on entire unearned gain';
   }
 
-  const medicareLevy = includeMedicare && income > 416 ? income * 0.02 : 0;
+  const medicareLevy = includeMedicare ? calcMedicareLevy(income) : 0;
   const totalTax = baseTax + medicareLevy;
   const effectiveRate = income > 0 ? (totalTax / income) * 100 : 0;
 
@@ -190,10 +197,15 @@ export function calculateCGT(params: CGTPropertyParams): CGTResult {
 
   taxableApportionment = Math.min(1.0, Math.max(0, taxableApportionment));
   const grossCapitalGain = isFullyExempt ? 0 : unadjustedGain * taxableApportionment;
+  const disposalCapitalLoss =
+    !isFullyExempt && salePrice < reducedCostBase
+      ? (reducedCostBase - salePrice) * taxableApportionment
+      : 0;
 
   // 5. Section 102-5 Loss Ordering Rule
   // Losses MUST be offset against gross gains BEFORE applying the discount
-  const totalAvailableLosses = currentYearCapitalLosses + priorYearCarriedForwardLosses;
+  const totalAvailableLosses =
+    currentYearCapitalLosses + priorYearCarriedForwardLosses + disposalCapitalLoss;
   const lossesOffsetApplied = Math.min(grossCapitalGain, totalAvailableLosses);
   const gainAfterLosses = Math.max(0, grossCapitalGain - lossesOffsetApplied);
   const remainingCarriedForwardLosses = totalAvailableLosses - lossesOffsetApplied;
@@ -226,15 +238,26 @@ export function calculateCGT(params: CGTPropertyParams): CGTResult {
 
   if (taxpayerEntity === 'minor_unearned') {
     // Unearned capital gains from gifted assets or trusts trigger Division 6AA penalty tax
-    const div6aa = calcDivision6AATax(netTaxableCapitalGain, true);
+    const div6aa = calcDivision6AATax(netTaxableCapitalGain, false);
     isDivision6AAApplied = true;
-    division6AAPenaltyTax = div6aa.totalTax;
+    baseTax = isAustralianTaxResident
+      ? calcNetTax(regularTaxableIncome)
+      : calcIncomeTax(regularTaxableIncome, FOREIGN_RESIDENT_TAX_BRACKETS_2026_27);
+    const incrementalMedicare = isAustralianTaxResident
+      ? Math.max(
+          0,
+          calcMedicareLevy(regularTaxableIncome + netTaxableCapitalGain) -
+            calcMedicareLevy(regularTaxableIncome),
+        )
+      : 0;
+    division6AAPenaltyTax = div6aa.tax + incrementalMedicare;
     division6AAExplanation = div6aa.bracketDescription;
 
-    baseTax = calcIncomeTax(regularTaxableIncome) + calcMedicareLevy(regularTaxableIncome);
-    cgtTaxPayable = div6aa.totalTax;
+    cgtTaxPayable = division6AAPenaltyTax;
     totalTax = baseTax + cgtTaxPayable;
-    marginalRateApplied = netTaxableCapitalGain > 1307 ? 47 : netTaxableCapitalGain > 416 ? 66 : 0;
+    const medRate =
+      isAustralianTaxResident && regularTaxableIncome + netTaxableCapitalGain > 35013 ? 2 : 0;
+    marginalRateApplied = (netTaxableCapitalGain > 1307 ? 45 : netTaxableCapitalGain > 416 ? 66 : 0) + medRate;
   } else if (taxpayerEntity === 'super_fund') {
     // Complying super fund: 15% flat rate
     baseTax = regularTaxableIncome * 0.15;
@@ -247,11 +270,22 @@ export function calculateCGT(params: CGTPropertyParams): CGTResult {
     cgtTaxPayable = Math.round(netTaxableCapitalGain * 0.25);
     totalTax = baseTax + cgtTaxPayable;
     marginalRateApplied = 25;
-  } else {
-    // Adult individual or minor_excepted (personal exertion / deceased estate)
-    baseTax = calcIncomeTax(regularTaxableIncome) + calcMedicareLevy(regularTaxableIncome);
+  } else if (!isAustralianTaxResident) {
+    // Foreign tax resident: 30% from $1, no tax-free threshold, no LITO, no Medicare levy
+    baseTax = calcIncomeTax(regularTaxableIncome, FOREIGN_RESIDENT_TAX_BRACKETS_2026_27);
     const totalTaxableWithGain = regularTaxableIncome + netTaxableCapitalGain;
-    totalTax = calcIncomeTax(totalTaxableWithGain) + calcMedicareLevy(totalTaxableWithGain);
+    totalTax = calcIncomeTax(totalTaxableWithGain, FOREIGN_RESIDENT_TAX_BRACKETS_2026_27);
+    cgtTaxPayable = Math.max(0, totalTax - baseTax);
+    marginalRateApplied =
+      getMarginalRate(
+        netTaxableCapitalGain > 0 ? totalTaxableWithGain : regularTaxableIncome,
+        FOREIGN_RESIDENT_TAX_BRACKETS_2026_27,
+      ) * 100;
+  } else {
+    // Resident adult individual or minor_excepted (personal exertion / deceased estate) — includes LITO + Medicare
+    baseTax = calcNetTax(regularTaxableIncome);
+    const totalTaxableWithGain = regularTaxableIncome + netTaxableCapitalGain;
+    totalTax = calcNetTax(totalTaxableWithGain);
     cgtTaxPayable = Math.max(0, totalTax - baseTax);
     marginalRateApplied = getCombinedMarginalRate(regularTaxableIncome) * 100;
   }
@@ -288,6 +322,7 @@ export function calculateCGT(params: CGTPropertyParams): CGTResult {
 export interface CGTDisposalCosts {
   buyCosts: number;                   // stamp duty, conveyancing, inspection
   sellCosts: number;                  // agent commission, marketing, legal
+  renovations?: number;               // capital improvements / renovations (Element 4)
   holdingCosts?: number;              // non-deductible rates, land tax, interest (Element 3)
   capitalWorksClaimed: number;        // Div 43 depreciation claimed (clawback)
   incomeProducedWhileRented: number;  // rent received over the period; > 0 ⇒ rented out
@@ -354,6 +389,7 @@ export function cgtOnDisposal(
   const {
     buyCosts,
     sellCosts,
+    renovations = 0,
     holdingCosts = 0,
     capitalWorksClaimed,
     incomeProducedWhileRented,
@@ -365,8 +401,9 @@ export function cgtOnDisposal(
 
   // Div 43 clawback (s 110-45): capital works claimed reduces the cost base
   const clawback = Math.max(0, capitalWorksClaimed);
+  const reno = Math.max(0, renovations);
   const holding = Math.max(0, holdingCosts);
-  const adjustedCostBase = acquired + buyCosts + sellCosts + holding - clawback;
+  const adjustedCostBase = acquired + buyCosts + reno + sellCosts + holding - clawback;
   if (clawback > 0) {
     atoReferences.push('Division 43 (ITAA 1997 s 110-45): capital-works deductions claimed are subtracted from the cost base');
   }

@@ -11,7 +11,7 @@ import { OdometerCounter } from '@/components/shared/OdometerCounter';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
 import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, encodePlanToHash, decodePlanFromHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
 import { formatCurrency } from '@/utils/formatters';
 import {
   Coins,
@@ -123,6 +123,8 @@ export function SuperDrawdownCalc() {
     setIsHomeowner(true);
   }, []);
 
+  const projectionYears = Math.max(35, 100 - retirementAge + 1);
+
   const simResult = useMemo(() => {
     return simulateRetirementPlan({
       currentAge,
@@ -134,7 +136,7 @@ export function SuperDrawdownCalc() {
       relationshipStatus,
       isHomeowner,
       otherAssessableAssets: otherAssets,
-      projectionYears: 35,
+      projectionYears,
       lumpSumWithdrawal: lumpSum,
     });
   }, [
@@ -147,13 +149,14 @@ export function SuperDrawdownCalc() {
     relationshipStatus,
     isHomeowner,
     otherAssets,
+    projectionYears,
     lumpSum,
   ]);
 
   // Monte Carlo market-sequence overlay (seeded for reproducible plans)
   const fanChartData = useMemo(() => {
     const sequences = generateReturnSequences(
-      35,
+      projectionYears,
       MONTE_CARLO_SIMS,
       expectedReturn / 100,
       MONTE_CARLO_VOLATILITY,
@@ -169,10 +172,10 @@ export function SuperDrawdownCalc() {
       relationshipStatus,
       isHomeowner,
       otherAssessableAssets: otherAssets,
-      projectionYears: 35,
+      projectionYears,
       lumpSumWithdrawal: lumpSum,
     }, sequences);
-  }, [currentAge, retirementAge, superBalance, desiredIncome, expectedReturn, inflationRate, relationshipStatus, isHomeowner, otherAssets, lumpSum]);
+  }, [currentAge, retirementAge, superBalance, desiredIncome, expectedReturn, inflationRate, relationshipStatus, isHomeowner, otherAssets, projectionYears, lumpSum]);
 
   // Transfer Balance Cap warning on the highest projected balance
   const tbcCheck = useMemo(
@@ -237,14 +240,14 @@ export function SuperDrawdownCalc() {
       superBalance,
       desiredIncome,
       expectedReturn,
+      inflationRate,
+      lumpSum,
       relationshipStatus,
       isHomeowner,
     };
-    const hash = await encodePlanToHash(state);
-    const url = `${window.location.origin}${window.location.pathname}#plan=${hash}`;
+    const url = await writePlanToUrlHash(state);
     setShareUrl(url);
     setShowShareModal(true);
-    navigator.clipboard.writeText(url);
     toast.success('Shareable link copied to clipboard!');
   };
 

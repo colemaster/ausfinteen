@@ -1,9 +1,12 @@
 ---
 import Icon from '@/components/astro/Icon.astro';
+import pkg from '../../../package.json';
 
-const APP_VERSION = '7.5.0';
+const APP_VERSION = pkg.version;
 const GITHUB_URL = 'https://github.com/colemaster/ausfinteen';
-const LAST_UPDATED = 'Oct 2026';
+const LAST_UPDATED = 'Dec 2026';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const withBase = (p: string) => `${base}${p}`;
 
 const QUICK_LINKS = {
   calculators: [
@@ -82,7 +85,7 @@ const QUICK_LINKS = {
 
         <div class="flex flex-wrap items-center gap-2">
           <a
-            href="/calculators"
+            href={withBase('/calculators')}
             data-astro-prefetch="hover"
             class="shine-sweep group inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-primary via-primary to-violet-500 px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_0_-1px_oklch(var(--accent-l)_var(--accent-c)_var(--accent-h)/0.35),0_10px_20px_-8px_oklch(var(--accent-l)_var(--accent-c)_var(--accent-h)/0.65)] transition-all hover:-translate-y-0.5 hover:brightness-110"
           >
@@ -91,7 +94,7 @@ const QUICK_LINKS = {
             <span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
           </a>
           <a
-            href="/profile"
+            href={withBase('/profile')}
             data-astro-prefetch="hover"
             class="group inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/80 px-3.5 py-2 text-xs font-bold text-foreground shadow-[0_1px_0_rgba(255,255,255,0.4)_inset,0_4px_12px_-8px_rgba(0,0,0,0.35)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary"
           >
@@ -168,7 +171,7 @@ const QUICK_LINKS = {
           {QUICK_LINKS.calculators.map(link => (
             <li>
               <a
-                href={link.to}
+                href={withBase(link.to)}
                 data-astro-prefetch="hover"
                 class="link-underline w-fit text-muted-foreground hover:text-primary hover:translate-x-0.5 transition-all block py-0.5"
               >
@@ -189,7 +192,7 @@ const QUICK_LINKS = {
           {QUICK_LINKS.education.map(link => (
             <li>
               <a
-                href={link.to}
+                href={withBase(link.to)}
                 data-astro-prefetch="hover"
                 class="link-underline w-fit text-muted-foreground hover:text-primary hover:translate-x-0.5 transition-all block py-0.5"
               >
@@ -210,7 +213,7 @@ const QUICK_LINKS = {
           {QUICK_LINKS.utilities.map(link => (
             <li>
               <a
-                href={link.to}
+                href={withBase(link.to)}
                 data-astro-prefetch="hover"
                 class="link-underline w-fit text-muted-foreground hover:text-primary hover:translate-x-0.5 transition-all block py-0.5"
               >

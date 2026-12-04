@@ -60,7 +60,7 @@ export function getStateFHBOverview(state: AustralianState): StateFHBOverview {
       summary = 'First Home Buyer duty exemption to $600k, concession to $750k. $10k FHOG to $750k.';
       break;
     case 'WA':
-      summary = 'First Home Owner Rate: full exemption to $450k, concession to $600k ($15.01 per $100 over $450k). $10k FHOG to $750k.';
+      summary = 'First Home Owner Rate (7 May 2026+): full exemption to $600k, concession to $800k. $10k FHOG to $750k.';
       break;
     case 'SA':
       summary = 'Uncapped stamp duty exemption for new builds (no price cap). $15k FHOG with no cap. Established homes pay full duty.';

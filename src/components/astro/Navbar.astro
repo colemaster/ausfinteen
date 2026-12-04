@@ -1,6 +1,11 @@
 ---
 import Icon from '@/components/astro/Icon.astro';
 import { NAV_MODULES } from '@/data/nav-modules';
+import pkg from '../../../package.json';
+
+const APP_VERSION = pkg.version;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const withBase = (p: string) => `${base}${p}`;
 
 const CALCS = [
   { route: '/hecs-payoff', emoji: '🎓', title: 'HECS-HELP vs Investing' },
@@ -59,7 +64,11 @@ const CALC_ROUTES = [
 ];
 
 const normalizePath = (p: string): string => {
-  const clean = p.replace(/\/index\.html$/, '').replace(/\/+$/, '');
+  let clean = p;
+  if (base && clean.startsWith(base)) {
+    clean = clean.slice(base.length) || '/';
+  }
+  clean = clean.replace(/\/index\.html$/, '').replace(/\/+$/, '');
   return clean || '/';
 };
 
@@ -67,7 +76,7 @@ const normalizePath = (p: string): string => {
 // with no flash of an unstyled/inactive link before JS runs.
 const path = normalizePath(Astro.url.pathname);
 const isCalcsActive = CALC_ROUTES.includes(path);
-const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
+const isModulesActive = NAV_MODULES.some((m) => m.route === path);
 ---
 
 <header class="sticky top-0 z-40 w-full backdrop-blur-xl bg-background/75 border-b border-border/60 glass-nav shadow-[0_1px_3px_rgba(0,0,0,0.02)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)]" data-navbar>
@@ -93,7 +102,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16 relative z-10">
       <a
-        href="/"
+        href={withBase('/')}
         data-sound="click"
         data-astro-prefetch="hover"
         class="flex shrink-0 items-center gap-2 sm:gap-2.5 group"
@@ -167,10 +176,11 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
             </div>
 
             <a
-              href="/calculators"
+              href={withBase('/calculators')}
               data-astro-prefetch="hover"
               data-sound="click"
               data-close-dropdown
+              data-calc-route="/calculators"
               class="p-2 rounded-xl bg-gradient-to-r from-primary/15 via-primary/10 to-violet-500/10 text-primary font-bold flex items-center justify-between text-xs mb-1 ring-1 ring-primary/20 shine-sweep"
             >
               <span><span aria-hidden="true">⚡️</span> Browse All Calculators</span>
@@ -179,10 +189,11 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
 
             {CALCS.map(c => (
               <a
-                href={c.route}
+                href={withBase(c.route)}
                 data-astro-prefetch="hover"
                 data-sound="click"
                 data-close-dropdown
+                data-calc-route={c.route}
                 class={dropdownItemClasses(path === c.route)}
               >
                 <span
@@ -196,7 +207,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
 
             <div class="mt-1 flex items-center justify-between rounded-lg bg-muted/50 px-2 py-1.5 text-[9px] text-muted-foreground">
               <span>Tip: press <kbd class="font-mono font-bold text-foreground">⌘K</kbd> from anywhere</span>
-              <span class="font-mono text-primary/70">v7.5</span>
+              <span class="font-mono text-primary/70">v{APP_VERSION}</span>
             </div>
           </div>
         </div>
@@ -227,7 +238,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
             </div>
             {NAV_MODULES.map(m => (
               <a
-                href={m.route}
+                href={withBase(m.route)}
                 data-astro-prefetch="hover"
                 data-sound="click"
                 data-close-dropdown
@@ -245,7 +256,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
         </div>
 
         <a
-          href="/profile"
+          href={withBase('/profile')}
           data-astro-prefetch="hover"
           data-sound="click"
           data-nav-route="/profile"
@@ -256,7 +267,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
         </a>
 
         <a
-          href="/brisbane-qld"
+          href={withBase('/brisbane-qld')}
           data-astro-prefetch="hover"
           data-sound="click"
           data-nav-route="/brisbane-qld"
@@ -273,8 +284,8 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
           href="https://github.com/colemaster/ausfinteen/releases"
           target="_blank"
           rel="noreferrer"
-          title="What's new in v7.5.0 — changelog"
-          aria-label="What's new in v7.5.0 — changelog"
+          title={`What's new in v${APP_VERSION} — changelog`}
+          aria-label={`What's new in v${APP_VERSION} — changelog`}
           class="play-surface sticker-badge shine-sweep hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-muted-foreground hover:text-primary hover:border-primary/40 transition-all text-[10px] font-bold"
           style="--sticker-rotate: 1.5deg;"
         >
@@ -282,7 +293,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
             <span class="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 animate-ping motion-reduce:animate-none"></span>
             <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.9)]"></span>
           </span>
-          v7.5.0
+          v{APP_VERSION}
         </a>
 
         <button
@@ -412,8 +423,41 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
                 ))}
               </div>
             </div>
+            <div class="space-y-2 border-t border-border/60 pt-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">High contrast</span>
+                <button
+                  type="button"
+                  data-contrast-toggle
+                  aria-pressed="false"
+                  class="cursor-pointer rounded-lg border border-border bg-card/60 px-2.5 py-1 text-[10px] font-bold text-muted-foreground transition-all hover:bg-muted hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary"
+                >
+                  Off
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Keep screen awake</span>
+                <button
+                  type="button"
+                  data-wakelock-toggle
+                  aria-pressed="false"
+                  class="cursor-pointer rounded-lg border border-border bg-card/60 px-2.5 py-1 text-[10px] font-bold text-muted-foreground transition-all hover:bg-muted hover:text-foreground aria-pressed:border-emerald-500/60 aria-pressed:bg-emerald-500/15 aria-pressed:text-emerald-600 dark:aria-pressed:text-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Off
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  data-reset-appearance
+                  class="w-full cursor-pointer rounded-lg border border-border/80 bg-muted/40 px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  Reset appearance defaults
+                </button>
+              </div>
+            </div>
             <p class="text-[10px] leading-relaxed text-muted-foreground/80">
-              Choices are saved in the page URL — share the link to share your look.
+              Choices persist locally and can be shared via URL parameters.
             </p>
           </div>
         </div>
@@ -443,7 +487,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     {/* Profile hero — doubles as the "my profile" link and gives the drawer a
         proper graphic header instead of starting with a list. */}
     <a
-      href="/profile"
+      href={withBase('/profile')}
       data-astro-prefetch="hover"
       data-sound="click"
       data-close-mobile
@@ -469,7 +513,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     </a>
 
     <a
-      href="/calculators"
+      href={withBase('/calculators')}
       data-astro-prefetch="hover"
       data-sound="click"
       data-close-mobile
@@ -488,7 +532,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     </div>
     {CALCS.map(c => (
       <a
-        href={c.route}
+        href={withBase(c.route)}
         data-astro-prefetch="hover"
         data-sound="click"
         data-close-mobile
@@ -508,7 +552,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     </div>
     {NAV_MODULES.map(m => (
       <a
-        href={m.route}
+        href={withBase(m.route)}
         data-astro-prefetch="hover"
         data-sound="click"
         data-close-mobile
@@ -524,7 +568,25 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
 </header>
 
 <script>
-  import { getInitialAccent, getInitialFontScale, toggleTheme, setAccent, setFontScale, type Accent, type FontScale } from '@/lib/theme-core';
+  import {
+    getInitialAccent,
+    getInitialContrast,
+    getInitialFontScale,
+    getInitialTheme,
+    resetAppearance,
+    setAccent,
+    setContrast,
+    setFontScale,
+    toggleTheme,
+    type Accent,
+    type FontScale,
+  } from '@/lib/theme-core';
+  import type { MotionPreference } from '@/lib/motion-core';
+  import {
+    getWakeLockPreference,
+    isWakeLockSupported,
+    setWakeLockPreference,
+  } from '@/lib/wakelock-core';
 
   const doc = document.documentElement;
 
@@ -552,6 +614,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     __closeOutside?: (target: Node) => void;
     __applyTheme?: () => void;
     __paintProfile?: () => void;
+    __paintOptions?: () => void;
     __focusFirstItem?: () => void;
   };
 
@@ -586,8 +649,14 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     '/portfolio',
   ];
 
+  const BASE_PREFIX = import.meta.env.BASE_URL.replace(/\/$/, '');
+
   const normalizeRoute = (p: string): string => {
-    const clean = p.replace(/\/index\.html$/, '').replace(/\/+$/, '');
+    let clean = p;
+    if (BASE_PREFIX && clean.startsWith(BASE_PREFIX)) {
+      clean = clean.slice(BASE_PREFIX.length) || '/';
+    }
+    clean = clean.replace(/\/index\.html$/, '').replace(/\/+$/, '');
     return clean || '/';
   };
 
@@ -756,6 +825,7 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     scaleDown?.addEventListener('click', () => {
       const i = ORDER.indexOf(getInitialFontScale());
       if (i > 0) {
+        playClick();
         setFontScale(ORDER[i - 1]);
         paintFontScale();
       }
@@ -764,12 +834,58 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     scaleUp?.addEventListener('click', () => {
       const i = ORDER.indexOf(getInitialFontScale());
       if (i < ORDER.length - 1) {
+        playClick();
         setFontScale(ORDER[i + 1]);
         paintFontScale();
       }
     });
 
     paintFontScale();
+
+    /* ----------------------------------------------------------- contrast & wakelock */
+
+    const contrastButton = root.querySelector<HTMLButtonElement>('[data-contrast-toggle]');
+    const wakeLockButton = root.querySelector<HTMLButtonElement>('[data-wakelock-toggle]');
+    const resetAppearanceButton = root.querySelector<HTMLButtonElement>('[data-reset-appearance]');
+
+    const paintContrast = () => {
+      const high = getInitialContrast() === 'high';
+      if (contrastButton) {
+        contrastButton.setAttribute('aria-pressed', String(high));
+        contrastButton.textContent = high ? 'On' : 'Off';
+      }
+    };
+
+    contrastButton?.addEventListener('click', () => {
+      playClick();
+      const next = getInitialContrast() === 'high' ? 'normal' : 'high';
+      setContrast(next);
+      paintContrast();
+    });
+
+    paintContrast();
+
+    const paintWakeLock = () => {
+      if (!wakeLockButton) return;
+      const supported = isWakeLockSupported();
+      const enabled = getWakeLockPreference();
+      wakeLockButton.disabled = !supported;
+      wakeLockButton.setAttribute('aria-pressed', String(enabled));
+      wakeLockButton.textContent = !supported ? 'N/A' : enabled ? 'On' : 'Off';
+      if (!supported) {
+        wakeLockButton.title = 'Screen Wake Lock API not supported in this browser';
+      } else {
+        wakeLockButton.title = enabled ? 'Disable screen wake lock' : 'Keep screen awake while calculating';
+      }
+    };
+
+    wakeLockButton?.addEventListener('click', () => {
+      playClick();
+      const next = !getWakeLockPreference();
+      void setWakeLockPreference(next).then(() => paintWakeLock());
+    });
+
+    paintWakeLock();
 
     /* ---------------------------------------------------------------------- sound */
 
@@ -781,12 +897,18 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
       const synth = getSound();
       let muted = true;
       if (synth) {
+        synth.syncFromEnvironment();
         muted = synth.getIsMuted();
       } else {
         try {
-          const saved = localStorage.getItem('au_sound_muted');
-          const hasUrlSound = new URLSearchParams(window.location.search).get('sound') === '1';
-          muted = saved !== 'false' && !hasUrlSound;
+          const urlSound = new URLSearchParams(window.location.search).get('sound');
+          if (urlSound === '1' || urlSound === 'true') {
+            muted = false;
+          } else if (urlSound === '0' || urlSound === 'false') {
+            muted = true;
+          } else {
+            muted = localStorage.getItem('au_sound_muted') !== 'false';
+          }
         } catch {
           muted = true;
         }
@@ -826,19 +948,13 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
       } catch {
         profile = {};
       }
-      if (profile.name) {
-        for (const el of root.querySelectorAll('[data-profile-name]')) el.textContent = profile.name;
-      }
-      if (typeof profile.age === 'number') {
-        for (const el of root.querySelectorAll('[data-profile-age]')) {
-          el.textContent = String(profile.age);
-        }
-      }
-      if (profile.location) {
-        for (const el of root.querySelectorAll('[data-profile-location]')) {
-          el.textContent = profile.location;
-        }
-      }
+      const displayName = profile.name || 'Issy';
+      const displayAge = typeof profile.age === 'number' ? String(profile.age) : '15';
+      const displayLocation = profile.location || 'Brisbane, QLD';
+
+      for (const el of root.querySelectorAll('[data-profile-name]')) el.textContent = displayName;
+      for (const el of root.querySelectorAll('[data-profile-age]')) el.textContent = displayAge;
+      for (const el of root.querySelectorAll('[data-profile-location]')) el.textContent = displayLocation;
     };
 
     paintProfile();
@@ -849,7 +965,8 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     const paintActiveLinks = () => {
       const current = normalizeRoute(window.location.pathname || '/');
       const calcsActive = CALC_ROUTES.includes(current);
-      const modulesActive = current !== '/' && current !== '/profile' && !calcsActive;
+      const moduleLinks = [...root.querySelectorAll<HTMLAnchorElement>('[data-module-route]')];
+      const modulesActive = moduleLinks.some((link) => link.dataset.moduleRoute === current);
 
       const paint = (el: Element | null | undefined, active: boolean) => {
         if (!el) return;
@@ -867,7 +984,12 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
         else link.removeAttribute('aria-current');
       }
 
-      for (const link of root.querySelectorAll<HTMLAnchorElement>('[data-module-route]')) {
+      for (const link of root.querySelectorAll<HTMLAnchorElement>('[data-calc-route]')) {
+        if (current === link.dataset.calcRoute) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+
+      for (const link of moduleLinks) {
         if (current === link.dataset.moduleRoute) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
       }
@@ -887,8 +1009,9 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
 
     for (const button of motionButtons) {
       button.addEventListener('click', () => {
+        playClick();
         void motion().then((m) => {
-          const next = button.dataset.motionValue as m.MotionPreference;
+          const next = button.dataset.motionValue as MotionPreference;
           m.setMotionPreference(next);
           paintMotion(next);
         });
@@ -898,6 +1021,35 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     // Reflect whatever is already in effect (the OS setting counts when the user
     // has never touched the control).
     void motion().then((m) => paintMotion(m.readStoredPreference()));
+
+    resetAppearanceButton?.addEventListener('click', () => {
+      playClick();
+      resetAppearance();
+      void setWakeLockPreference(false).then(() => paintWakeLock());
+      void motion().then((m) => {
+        m.setMotionPreference('system');
+        paintMotion('system');
+      });
+      paintAccent();
+      paintFontScale();
+      paintContrast();
+    });
+
+    root.__paintOptions = () => {
+      const theme = getInitialTheme();
+      doc.classList.toggle('dark', theme === 'dark');
+      paintThemeButton();
+      paintAccent();
+      paintFontScale();
+      paintContrast();
+      paintSoundButton();
+      paintWakeLock();
+      void motion().then((m) => {
+        const pref = m.readStoredPreference();
+        m.applyMotionPreference(pref);
+        paintMotion(pref);
+      });
+    };
 
     /* ---------------------------------------------------------- command palette */
 
@@ -946,9 +1098,12 @@ const isModulesActive = path !== '/' && path !== '/profile' && !isCalcsActive;
     // The React Navbar used to expose this document event for the global shortcut handler.
     document.addEventListener('toggle-theme-request', () => liveRoot()?.__applyTheme?.());
 
-    // The profile can change on /profile while this Navbar persists across navigation.
-    document.addEventListener('aus:profile-change', () => liveRoot()?.__paintProfile?.());
-    document.addEventListener('storage', () => liveRoot()?.__paintProfile?.());
+    // The profile & options can change on /profile or another tab while this Navbar persists.
+    window.addEventListener('aus:profile-change', () => liveRoot()?.__paintProfile?.());
+    window.addEventListener('storage', () => {
+      liveRoot()?.__paintProfile?.();
+      liveRoot()?.__paintOptions?.();
+    });
 
     // Astro's ClientRouter swaps the document without a reload, so re-wire and repaint.
     document.addEventListener('astro:page-load', start);

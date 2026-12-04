@@ -20,7 +20,7 @@ import { OdometerCounter } from '@/components/shared/OdometerCounter';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
 import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, encodePlanToHash, decodePlanFromHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, Legend } from '@/components/charts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { formatCurrency, formatCompact } from '../../utils/formatters';
@@ -122,6 +122,9 @@ export function HECSPayoffCalc() {
         etfReturn?: number;
         hisaRate?: number;
         indexationRate?: number;
+        useMarginal?: boolean;
+        investComparisonMode?: 'etf' | 'hisa' | 'offset';
+        appliedDebtCut?: boolean;
       }>(encoded).then(plan => {
         if (!plan) return;
         if (typeof plan.currentDebt === 'number') setCurrentDebt(plan.currentDebt);
@@ -132,6 +135,11 @@ export function HECSPayoffCalc() {
         if (typeof plan.etfReturn === 'number') setEtfReturn(plan.etfReturn);
         if (typeof plan.hisaRate === 'number') setHisaRate(plan.hisaRate);
         if (typeof plan.indexationRate === 'number') setIndexationRate(plan.indexationRate);
+        if (typeof plan.useMarginal === 'boolean') setUseMarginal(plan.useMarginal);
+        if (plan.investComparisonMode === 'etf' || plan.investComparisonMode === 'hisa' || plan.investComparisonMode === 'offset') {
+          setInvestComparisonMode(plan.investComparisonMode);
+        }
+        if (typeof plan.appliedDebtCut === 'boolean') setAppliedDebtCut(plan.appliedDebtCut);
       });
     }
   }, []);
@@ -325,11 +333,12 @@ export function HECSPayoffCalc() {
       etfReturn,
       hisaRate,
       indexationRate,
+      useMarginal,
+      investComparisonMode,
+      appliedDebtCut,
     };
-    const hash = await encodePlanToHash(state);
-    const url = `${window.location.origin}${window.location.pathname}#plan=${hash}`;
+    const url = await writePlanToUrlHash(state);
     setShareUrl(url);
-    navigator.clipboard.writeText(url);
     setShowShareModal(true);
     toast.success('Shareable link copied to clipboard!');
   };
@@ -730,7 +739,7 @@ export function HECSPayoffCalc() {
               ? 'bg-sky-500/10 border-sky-500/30 text-sky-950 dark:text-sky-200'
               : result.optimalStrategy === 'hisa_savings'
               ? 'bg-amber-500/10 border-amber-500/30 text-amber-950 dark:text-amber-200'
-              : 'bg-primary/10 border-primary/30 text-primary-foreground'
+              : 'bg-primary/10 border-primary/30 text-foreground'
           }`}>
             <div className="flex items-start gap-3">
               <Sparkles className="w-5 h-5 mt-0.5 text-primary shrink-0" />

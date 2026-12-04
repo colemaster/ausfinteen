@@ -1,22 +1,25 @@
-import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react({ compiler: true })],
   test: {
     globals: true,
     environment: 'node',
-    css: false, // Skip CSS processing in tests for faster execution
+    css: false,
     pool: 'threads',
-    isolate: true,
-    setupFiles: [],
-    // Performance: enable transform caching across test runs
-    fsModuleCache: true,
-    // Performance: only transform what's needed
     deps: {
       optimizer: {
         client: {
           enabled: true,
+          include: [
+            'react',
+            'react-dom',
+            'react/jsx-dev-runtime',
+            '@testing-library/react',
+            'lucide-react',
+            'recharts',
+          ],
         },
       },
     },
@@ -24,4 +27,4 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
-})
+});

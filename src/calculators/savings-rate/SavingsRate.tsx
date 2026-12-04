@@ -6,7 +6,7 @@ import { StatCard } from '../../components/ui/StatCard';
 import { Assumptions } from '../../components/shared/Assumptions';
 import { Disclaimer } from '../../components/shared/Disclaimer';
 import { AboutCalc } from '../../components/shared/AboutCalc';
-import { yearsToFIREBySavingsRate, projectBySavingsRate, projectPayStrategies, rateToRetirementYears, takeHomeBreakdown } from './engine';
+import { yearsToFIREFromNW, yearsToFIREBySavingsRate, projectBySavingsRate, projectPayStrategies, rateToRetirementYears, takeHomeBreakdown } from './engine';
 import { formatCurrency, formatCompact, formatPercent } from '../../utils/formatters';
 import {
   LineChart, Line, XAxis, YAxis,
@@ -53,8 +53,17 @@ export function SavingsRate() {
     isCurrent: Math.round(r.rate * 100) === Math.round(savingsRate / 5) * 5,
   }));
 
+  // Exact calculations for the current slider savingsRate (instead of snapping to 5% steps)
+  const currentExpenses = income * (1 - savingsRate / 100);
+  const currentAnnualSavings = income * (savingsRate / 100);
+  const currentFireNumber = currentExpenses / 0.04;
+  const currentYears = useMemo(
+    () => yearsToFIREFromNW(currentNW, currentAnnualSavings, currentFireNumber, returnRate),
+    [currentNW, currentAnnualSavings, currentFireNumber, returnRate],
+  );
+
   // Trajectory line chart — project current vs +10% savings rate
-  const projYears = Math.min(result.currentRow.years + 5, 50);
+  const projYears = Math.min(currentYears + 5, 50);
   const projCurrent = useMemo(
     () => projectBySavingsRate(income, currentNW, savingsRate, returnRate, projYears),
     [income, currentNW, savingsRate, returnRate, projYears],
@@ -71,19 +80,14 @@ export function SavingsRate() {
     [`${higherRate}% savings`]: projHigher[i] ?? 0,
   }));
 
-  const currentFireNumber = result.currentRow.fireNumber;
-  const currentYears = result.currentRow.years;
-  const currentExpenses = result.currentRow.annualExpenses;
-  const currentAnnualSavings = income * (savingsRate / 100);
-
   // Year-saving insight: how many years saved by going to +10%
-  const higherRateYears = result.rows.find(
-    r => Math.round(r.rate * 100) === Math.round(higherRate / 5) * 5,
-  )?.years ?? currentYears;
+  const higherRateYears = useMemo(
+    () => yearsToFIREFromNW(currentNW, income * (higherRate / 100), (income * (1 - higherRate / 100)) / 0.04, returnRate),
+    [currentNW, income, higherRate, returnRate],
+  );
   const yearsSaved = Math.max(0, currentYears - higherRateYears);
 
   // Pay yourself first vs pay at end
-  const [marginalRate, setMarginalRate] = useState(32);
   const [hasHELPDebt, setHasHELPDebt] = useState(false);
 
   const payStrategy = useMemo(
@@ -102,8 +106,8 @@ export function SavingsRate() {
   );
 
   const takeHome = useMemo(
-    () => takeHomeBreakdown(income, marginalRate / 100, hasHELPDebt),
-    [income, marginalRate, hasHELPDebt],
+    () => takeHomeBreakdown(income, 0, hasHELPDebt),
+    [income, hasHELPDebt],
   );
 
   return (
@@ -191,7 +195,7 @@ export function SavingsRate() {
           Savings Rate vs Years to FIRE
         </h3>
         <p className="text-[10px] text-[var(--muted-foreground)] mb-4">
-          Your current rate ({savingsRate}%) is highlighted in blue.
+          Your closest 5% bracket ({Math.round(savingsRate / 5) * 5}% for {savingsRate}%) is highlighted in green.
         </p>
         <ChartContainer config={savingsRateConfig} className="h-[250px] w-full">
           <BarChart data={barData} margin={{ top: 4, right: 8, left: 8, bottom: 4 }}>
@@ -259,10 +263,7 @@ export function SavingsRate() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-[var(--foreground)]">Take-Home Pay Breakdown</h3>
-            <p className="text-[10px] text-[var(--muted-foreground)]">What each dollar of gross income becomes — with a HELP repayment toggle.</p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <SliderControl label="Marginal Tax Rate" value={marginalRate} onChange={setMarginalRate} min={0} max={49} step={1} suffix="%" />
+            <p className="text-[10px] text-[var(--muted-foreground)]">Uses FY 2026–27 progressive ATO Stage 3 brackets, LITO, 2% Medicare levy & optional HELP repayment.</p>
           </div>
         </div>
         <label className="flex items-center gap-2 text-xs font-medium text-[var(--muted-foreground)]">
@@ -277,7 +278,7 @@ export function SavingsRate() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <StatCard label="Gross Income" value={formatCurrency(takeHome.grossIncome)} color="blue" />
           <StatCard label="Super Guarantee" value={formatCurrency(takeHome.superGuarantee)} color="purple" subtext="12% paid on top" />
-          <StatCard label="Tax (est.)" value={formatCurrency(takeHome.taxEstimate)} color="amber" subtext={`${marginalRate}% marginal`} />
+          <StatCard label="Income Tax + Medicare" value={formatCurrency(takeHome.taxEstimate)} color="amber" subtext="2026-27 ATO brackets + LITO" />
           <StatCard label="HELP Repayment" value={formatCurrency(takeHome.helpRepayment)} color="red" subtext={hasHELPDebt ? '2026-27 ATO rates' : 'No HELP debt'} />
         </div>
         <div className="rounded-xl px-4 py-3 border bg-[var(--background)] text-sm">

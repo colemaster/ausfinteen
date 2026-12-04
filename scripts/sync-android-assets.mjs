@@ -32,9 +32,7 @@ if (fs.existsSync(androidAssetsPublicDir)) {
 fs.mkdirSync(androidAssetsPublicDir, { recursive: true });
 
 // Recursively copy dist/ -> android/app/src/main/assets/public/
-// To keep the APK compact and fast while retaining 100% visual fidelity on Android Chromium WebView
-// (which natively renders AVIF and WebP), we copy all HTML, JS, CSS, fonts, SVG, JSON, WebP, and JPG files,
-// and skip duplicate .avif / .png variants when a .webp or .jpg already exists in the same folder.
+// Copies all compiled HTML, JS, CSS, fonts, SVG, JSON, WebP, AVIF, and JPG files while skipping sourcemaps (.map).
 let copiedFiles = 0;
 let copiedBytes = 0;
 

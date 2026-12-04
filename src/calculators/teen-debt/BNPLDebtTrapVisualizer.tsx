@@ -19,7 +19,7 @@ import {
   Lock,
   Scale,
 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from '@/components/charts';
+import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from '@/components/charts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import {
   bnplLateFeeCascade,
@@ -148,7 +148,7 @@ export function BNPLDebtTrapVisualizer() {
     () => calculateBnplEffectiveApr(purchasePrice, totalLateFees, 8),
     [purchasePrice, totalLateFees]
   );
-  const payoffPlan = useMemo(() => weeklyPayoffPlan(purchasePrice, payoffWeeks), [purchasePrice, payoffWeeks]);
+  const payoffPlan = useMemo(() => weeklyPayoffPlan(totalCost, payoffWeeks), [totalCost, payoffWeeks]);
 
   // Stacked calculations
   const stackedResult = useMemo(
@@ -275,13 +275,17 @@ export function BNPLDebtTrapVisualizer() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {stackedResult.hasCcrDefaultRisk || cascade.hasCcrDefaultRisk ? (
+          {(mode === 'stacked' ? stackedResult.hasCcrDefaultRisk : cascade.hasCcrDefaultRisk) ? (
             <Badge variant="danger" className="animate-pulse">
               5-Year CCR Default Risk!
             </Badge>
-          ) : (
+          ) : (mode === 'stacked' ? stackedResult.totalLateFees : totalLateFees) > 0 ? (
             <Badge variant="warning">
               Late Fee Warning
+            </Badge>
+          ) : (
+            <Badge variant="success">
+              On-Time (0 Late Fees)
             </Badge>
           )}
         </div>
@@ -548,7 +552,11 @@ export function BNPLDebtTrapVisualizer() {
                       <XAxis dataKey="name" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                       <YAxis tickFormatter={v => `$${v}`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                       <Tooltip content={<ChartTooltipContent formatter={v => [`$${v}`, 'Amount']} />} />
-                      <Bar dataKey="value" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                        {stackedChartData.map(entry => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </ChartContainer>
@@ -556,7 +564,8 @@ export function BNPLDebtTrapVisualizer() {
 
               <div className="p-3 rounded-xl bg-card border border-border text-[11px] text-muted-foreground">
                 <span className="font-bold text-foreground block mb-0.5">Payday Drain Reality Check:</span>
-                Paying ${stackedResult.totalFortnightlyCommitment}/fortnight across 4 accounts leaves less money for rent, groceries, and petrol, frequently leading to next month's debt snowball.
+                Paying ${stackedResult.totalFortnightlyCommitment}/fortnight across {stackedResult.activeAccountsCount}{' '}
+                {stackedResult.activeAccountsCount === 1 ? 'account' : 'accounts'} leaves less money for rent, groceries, and petrol, frequently leading to next month's debt snowball.
               </div>
             </div>
           </div>
@@ -748,7 +757,11 @@ export function BNPLDebtTrapVisualizer() {
                   <XAxis dataKey="name" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis tickFormatter={v => `$${v}`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip content={<ChartTooltipContent formatter={v => [`$${v}`, 'Amount']} />} />
-                  <Bar dataKey="value" radius={[6, 6, 0, 0]} animationDuration={800} />
+                  <Bar dataKey="value" radius={[6, 6, 0, 0]} animationDuration={800}>
+                    {singleChartData.map(entry => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </ChartContainer>

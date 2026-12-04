@@ -90,7 +90,7 @@ export function BaristaFIRE({ currentInvestments, returnRate, currentAge }: Prop
       `Annual Gap Covered by Portfolio: ${formatCurrency(annualGap)} (SWR: ${swr}%)`,
       `Barista FIRE Number: ${formatCurrency(baristaFIRENumber)} (vs Full FIRE: ${formatCurrency(fullFIRENumber)})`,
       `Capital Saved vs Full FIRE: ${formatCurrency(saving)}`,
-      `Years to Barista FIRE: ${years} years (at age ${currentAge + years})`,
+      `Years to Barista FIRE: ${Number.isFinite(years) ? `${years} years (at age ${currentAge + years})` : 'Not reached'}`,
       `Calculated via AusFinTools Barista FIRE Engine`,
     ].join('\n');
   }, [annualExpenses, partTimeIncome, annualGap, swr, baristaFIRENumber, fullFIRENumber, saving, years, currentAge]);
@@ -136,11 +136,11 @@ export function BaristaFIRE({ currentInvestments, returnRate, currentAge }: Prop
         />
         <StatCard
           label="Years to Barista FIRE"
-          value={`${years} yrs`}
-          numericValue={typeof years === 'number' ? years : 0}
+          value={Number.isFinite(years) ? `${years} yrs` : 'Not reached'}
+          numericValue={Number.isFinite(years) ? years : undefined}
           format="number"
           color="green"
-          subtext={`Age ${currentAge + (typeof years === 'number' ? years : 0)}`}
+          subtext={Number.isFinite(years) ? `Age ${currentAge + years}` : 'Needs higher savings/return'}
         />
         <StatCard
           label="Full FIRE Number"

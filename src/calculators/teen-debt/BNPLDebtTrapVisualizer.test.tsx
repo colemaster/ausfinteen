@@ -15,7 +15,8 @@ vi.mock('@/lib/toast', () => ({
 vi.mock('@/components/charts', () => ({
   ResponsiveContainer: ({ children }: any) => <div data-testid="responsive-container">{children}</div>,
   BarChart: ({ children }: any) => <div>{children}</div>,
-  Bar: () => null,
+  Bar: ({ children }: any) => <div>{children}</div>,
+  Cell: () => null,
   XAxis: () => null,
   YAxis: () => null,
   CartesianGrid: () => null,

@@ -214,10 +214,10 @@ export function DirectVsDR() {
         'Direct Invest': atSale ? d.netWealth : d.portfolioValue,
         'Debt Recycling': atSale
           ? (drRow?.netWealth ?? 0)
-          : ((drRow?.portfolioValue ?? 0) - effectiveAmount),
+          : ((drRow?.portfolioValue ?? 0) - (drRow?.loanBalance ?? 0)),
       };
     });
-  }, [direct, dr, atSale, effectiveAmount]);
+  }, [direct, dr, atSale]);
 
   const drWins = dr.netWealthAfterCGT > direct.netWealthAfterCGT;
   const etfAboveBreakeven = effectiveEtfReturn > breakeven;
@@ -227,7 +227,7 @@ export function DirectVsDR() {
     return [
       '--- Direct Investing vs Debt Recycling Summary ---',
       `Investment Amount: ${formatCurrency(effectiveAmount)} over ${params.years} years`,
-      `ETF Return: ${formatPct(effectiveEtfReturn)} (Yield: ${params.divYield}%) | Mortgage Rate: ${formatPct(effectiveMortgageRate)}%`,
+      `ETF Return: ${formatPct(effectiveEtfReturn)} (Yield: ${params.divYield}%) | Mortgage Rate: ${formatPct(effectiveMortgageRate)}`,
       `Breakeven Return: ${formatPct(breakeven)} (After-tax borrowing cost: ${formatPct(effectiveMortgageRate * (1 - effectiveMargTax / 100))})`,
       `Direct Net Wealth (Post-CGT): ${formatCurrency(direct.netWealthAfterCGT)}`,
       `Debt Recycling Net Wealth (Post-CGT & Loan): ${formatCurrency(dr.netWealthAfterCGT)}`,

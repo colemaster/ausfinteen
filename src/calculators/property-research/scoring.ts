@@ -107,7 +107,7 @@ export function calculateScore(
     recommendation = 'Buy';
   } else if (weightedPercentage >= 50) {
     recommendation = 'Hold';
-  } else if (weightedPercentage >= 34) {
+  } else if (weightedPercentage >= 33) {
     recommendation = 'Caution';
   } else {
     recommendation = 'Avoid';

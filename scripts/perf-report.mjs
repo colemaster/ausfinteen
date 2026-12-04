@@ -25,7 +25,29 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-const A = (p) => join(DIST, p.replace(/^\//, ''));
+
+function detectBasePrefix() {
+  const envBase = (process.env.VITE_BASE || '').trim();
+  if (envBase && envBase !== '/') {
+    return '/' + envBase.replace(/^\/+|\/+$/g, '');
+  }
+  const indexHtml = join(DIST, 'index.html');
+  if (existsSync(indexHtml)) {
+    const html = readFileSync(indexHtml, 'utf8');
+    const m = /(?:href|src)=["'](\/[^"/?#]+)\/_astro\//.exec(html);
+    if (m) return m[1];
+  }
+  return '';
+}
+
+const BASE_PREFIX = detectBasePrefix();
+const A = (p) => {
+  let clean = p.startsWith('/') ? p : '/' + p;
+  if (BASE_PREFIX && (clean === BASE_PREFIX || clean.startsWith(BASE_PREFIX + '/'))) {
+    clean = clean.slice(BASE_PREFIX.length) || '/';
+  }
+  return join(DIST, clean.replace(/^\/+/, ''));
+};
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');
@@ -113,9 +135,12 @@ function entriesFor(html) {
   const blocking = new Set();
   const deferred = new Set();
 
-  // Inline module scripts (ClientRouter, page bootstrapping) run immediately.
-  for (const m of src.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"/g)) {
-    blocking.add(m[1]);
+  // Inline module scripts (ClientRouter, page bootstrapping) run immediately (attribute-order independent).
+  for (const m of src.matchAll(/<script\b([^>]*)>/gi)) {
+    const attrs = m[1];
+    if (!/\btype=["']?module["']?\b/i.test(attrs)) continue;
+    const srcMatch = /\bsrc=["']([^"']+)["']/i.exec(attrs);
+    if (srcMatch) blocking.add(srcMatch[1]);
   }
 
   for (const m of src.matchAll(/renderer-url="([^"]+)"/g)) blocking.add(m[1]);
@@ -130,20 +155,25 @@ function entriesFor(html) {
     else deferred.add(component);
   }
 
-  const toPaths = (set) => [...set].filter((u) => u.startsWith('/')).map(A);
+  const toPaths = (set) => [...set].filter((u) => u.startsWith('/') && !u.startsWith('//')).map(A);
   return { blocking: toPaths(blocking), deferred: toPaths(deferred) };
 }
 
 function stylesheetsFor(html) {
   const src = readFileSync(html, 'utf8');
   const out = new Set();
-  for (const m of src.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)) out.add(m[1]);
+  for (const m of src.matchAll(/<link\b([^>]*)>/gi)) {
+    const attrs = m[1];
+    if (!/\brel=["']?stylesheet["']?\b/i.test(attrs)) continue;
+    const hrefMatch = /\bhref=["']([^"']+)["']/i.exec(attrs);
+    if (hrefMatch) out.add(hrefMatch[1]);
+  }
   // <style> blocks that Astro inlined
   const inlined = [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].reduce(
     (n, m) => n + Buffer.byteLength(m[1]),
     0,
   );
-  return { files: [...out].map(A), inlined };
+  return { files: [...out].filter((u) => u.startsWith('/') && !u.startsWith('//')).map(A), inlined };
 }
 
 /* -------------------------------------------------------------------- report */
@@ -272,13 +302,17 @@ if (asJson) {
       kb(totals.total).padStart(9) +
       String(totals.requests).padStart(6),
   );
-  console.log(
-    '\n  Worst page: ' + worst.page + ' @ ' + kb(worst.totalGz) + ' gzip (' +
-      kb(worst.blockingTotalGz) + ' blocking) across ' + worst.jsRequests + ' JS requests\n',
-  );
+  if (worst) {
+    console.log(
+      '\n  Worst page: ' + worst.page + ' @ ' + kb(worst.totalGz) + ' gzip (' +
+        kb(worst.blockingTotalGz) + ' blocking) across ' + worst.jsRequests + ' JS requests\n',
+    );
+  } else {
+    console.log('\n  No HTML pages found in dist/\n');
+  }
 }
 
-if (baselinePath) {
+if (baselinePath && !asJson) {
   const out = join(ROOT, baselinePath);
   writeFileSync(out, JSON.stringify({ results, totals }, null, 2));
   console.log('  baseline written -> ' + baselinePath + '\n');

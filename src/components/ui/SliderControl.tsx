@@ -22,26 +22,16 @@ interface SliderControlProps {
   suffix?: string;
   prefix?: string;
   decimals?: number;
-  /**
-   * Display period for the value. When set (and different from `basePeriod`),
-   * the value pill and min/max labels show the converted values while
-   * `value`/`onChange` stay in engine (base) units.
-   */
   period?: PaymentPeriod;
-  /** When provided together with `period`, renders a compact period picker. */
   onPeriodChange?: (p: PaymentPeriod) => void;
-  /** Engine unit the stored `value` is denominated in. Defaults to 'monthly'. */
   basePeriod?: PaymentPeriod;
-  /** Quick-set chips under the slider; the active chip is highlighted. */
   presets?: SliderPreset[];
-  /** Optional interactive info tooltip rendered next to label. */
   tooltip?: ReactNode;
-  /** Show increment/decrement stepper buttons next to display pill. Defaults to true. */
   showSteppers?: boolean;
 }
 
 const THUMB_CLASSES =
-  '[&::-webkit-slider-thumb]:h-4.5 [&::-webkit-slider-thumb]:w-4.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&::-webkit-slider-thumb]:transition-all [&::-webkit-slider-thumb]:active:cursor-grabbing [&::-moz-range-thumb]:h-4.5 [&::-moz-range-thumb]:w-4.5 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-primary [&::-moz-range-thumb]:bg-background [&::-moz-range-thumb]:shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&::-moz-range-thumb]:transition-all';
+  '[&::-webkit-slider-thumb]:relative [&::-webkit-slider-thumb]:z-10 [&::-webkit-slider-thumb]:h-4.5 [&::-webkit-slider-thumb]:w-4.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&::-webkit-slider-thumb]:transition-all [&::-webkit-slider-thumb]:active:cursor-grabbing [&::-moz-range-thumb]:relative [&::-moz-range-thumb]:z-10 [&::-moz-range-thumb]:h-4.5 [&::-moz-range-thumb]:w-4.5 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-primary [&::-moz-range-thumb]:bg-background [&::-moz-range-thumb]:shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&::-moz-range-thumb]:transition-all';
 
 export const SliderControl = React.memo(function SliderControl({
   label,
@@ -76,7 +66,7 @@ export const SliderControl = React.memo(function SliderControl({
   const minDisplay = convert(min);
   const maxDisplay = convert(max);
 
-  const pct = max - min === 0 ? 0 : ((value - min) / (max - min)) * 100;
+  const pct = max - min === 0 ? 0 : Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
 
   const handleStep = (direction: -1 | 1) => {
     const next = direction === 1 ? Math.min(max, value + step) : Math.max(min, value - step);
@@ -142,6 +132,15 @@ export const SliderControl = React.memo(function SliderControl({
       </div>
 
       <div className="relative flex h-5 items-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-muted/80"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-gradient-to-r from-primary/80 via-primary to-primary shadow-[0_0_8px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-[width] duration-100"
+          style={{ width: `${pct}%` }}
+        />
         <input
           id={sliderId}
           type="range"
@@ -156,12 +155,7 @@ export const SliderControl = React.memo(function SliderControl({
           aria-valuetext={`${prefix}${display}${displaySuffix}`}
           aria-orientation="horizontal"
           onChange={(e) => onChange(parseFloat(e.target.value))}
-          className={`absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 cursor-pointer appearance-none rounded-full bg-muted/80 outline-none transition-all hover:bg-muted focus-visible:[&::-webkit-slider-thumb]:ring-4 focus-visible:[&::-webkit-slider-thumb]:ring-primary/30 hover:[&::-webkit-slider-thumb]:scale-115 active:[&::-webkit-slider-thumb]:scale-95 hover:[&::-moz-range-thumb]:scale-115 active:[&::-moz-range-thumb]:scale-95 ${THUMB_CLASSES}`}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-gradient-to-r from-primary/80 via-primary to-primary shadow-[0_0_8px_rgba(var(--primary),0.3)] transition-[width] duration-100"
-          style={{ width: `${pct}%` }}
+          className={`relative z-10 w-full h-2 cursor-pointer appearance-none rounded-full bg-transparent outline-none focus-visible:[&::-webkit-slider-thumb]:ring-4 focus-visible:[&::-webkit-slider-thumb]:ring-primary/30 hover:[&::-webkit-slider-thumb]:scale-115 active:[&::-webkit-slider-thumb]:scale-95 hover:[&::-moz-range-thumb]:scale-115 active:[&::-moz-range-thumb]:scale-95 ${THUMB_CLASSES}`}
         />
       </div>
 

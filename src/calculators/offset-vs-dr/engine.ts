@@ -156,6 +156,7 @@ export function splitComparison(
     let investLoan = 0;
     let portfolio = 0;
     let costBase = 0;
+    let totalInvestInterestPaid = 0;
 
     for (let m = 1; m <= n; m++) {
       const homeInt = homeLoan > 0 ? Math.max(0, homeLoan - offset) * r : 0;
@@ -169,12 +170,14 @@ export function splitComparison(
       const toDR = surplusMonthly * (1 - offsetShare);
       offset += toOffset;
       if (toDR > 0) {
-        homeLoan = Math.max(0, homeLoan - toDR);
-        investLoan += toDR;
+        const recycled = Math.min(homeLoan, toDR);
+        homeLoan = Math.max(0, homeLoan - recycled);
+        investLoan += recycled;
         portfolio += toDR;
         costBase += toDR;
       }
 
+      totalInvestInterestPaid += investInt;
       offset += investInt * margTax; // tax refund on investment interest
 
       const growth = portfolio * growthOnlyMonthly;
@@ -184,7 +187,7 @@ export function splitComparison(
 
     const unrealisedGain = Math.max(0, portfolio - costBase);
     const cgt = unrealisedGain * (1 - cgtDiscount) * margTax;
-    const netWealth = portfolio + offset - homeLoan - investLoan;
+    const netWealth = portfolio + offset - homeLoan - investLoan - totalInvestInterestPaid;
     return {
       netWealth: Math.round(netWealth),
       netWealthAfterCGT: Math.round(netWealth - cgt),
@@ -249,22 +252,23 @@ export function runOffset(
   let months = 0;
   const yearly: OffsetResult['yearly'] = [];
 
-  for (let m = 1; m <= n && balance > 0; m++) {
-    const effectiveBal = Math.max(0, balance - offsetAmt);
-    const interest = effectiveBal * r;
-    const principalPaid = Math.min(balance, payment - interest);
-    balance = Math.max(0, balance - principalPaid);
-    totalInterest += interest;
-    months = m;
-    if (m % 12 === 0 || balance <= 0) {
+  for (let m = 1; m <= n; m++) {
+    if (balance > 0) {
+      const effectiveBal = Math.max(0, balance - offsetAmt);
+      const interest = effectiveBal * r;
+      const principalPaid = Math.min(balance, payment - interest);
+      balance = Math.max(0, balance - principalPaid);
+      totalInterest += interest;
+      months = m;
+    }
+    if (m % 12 === 0) {
       yearly.push({
-        year: Math.ceil(m / 12),
+        year: m / 12,
         balance: Math.round(balance),
         totalInterest: Math.round(totalInterest),
         netWealth: Math.round(offsetAmt - balance),
       });
     }
-    if (balance <= 0) break;
   }
 
   // Calculate base interest (no offset) to compute interestSaved
@@ -331,7 +335,7 @@ export function runDebtRecycling(
 
     const growth = portfolioValue * growthOnly;
     const dividends = portfolioValue * monthlyDiv;
-    portfolioValue += growth + dividends;
+    portfolioValue += growth + dividends * (1 - margTax);
 
     if (homeLoanBal > 0) {
       const pp = Math.min(homeLoanBal, payment - homeInt);
@@ -353,6 +357,7 @@ export function runDebtRecycling(
         unrealisedGain > 0
           ? unrealisedGain * (1 - cgtDiscountDecimal) * margTax
           : 0;
+      const netInvestIntSoFar = totalInvestLoanInterest - totalTaxDeductions;
       yearly.push({
         year: m / 12,
         homeLoanBal: Math.round(homeLoanBal),
@@ -362,9 +367,9 @@ export function runDebtRecycling(
           totalHomeLoanInterest + totalInvestLoanInterest,
         ),
         taxDeductions: Math.round(totalTaxDeductions),
-        netWealth: Math.round(portfolioValue - homeLoanBal - investLoanBal),
+        netWealth: Math.round(portfolioValue - homeLoanBal - investLoanBal - netInvestIntSoFar),
         netWealthAfterCGT: Math.round(
-          portfolioValue - cgtIfSold - homeLoanBal - investLoanBal,
+          portfolioValue - cgtIfSold - homeLoanBal - investLoanBal - netInvestIntSoFar,
         ),
       });
     }
@@ -375,6 +380,7 @@ export function runDebtRecycling(
     unrealisedGain > 0
       ? unrealisedGain * (1 - cgtDiscountDecimal) * margTax
       : 0;
+  const netInvestIntCost = totalInvestLoanInterest - totalTaxDeductions;
 
   return {
     totalInterest: Math.round(
@@ -387,7 +393,7 @@ export function runDebtRecycling(
     portfolioValue: Math.round(portfolioValue),
     cgtIfSold: Math.round(cgtIfSold),
     netWealthPostCGT: Math.round(
-      portfolioValue - cgtIfSold - investLoanBal - homeLoanBal,
+      portfolioValue - cgtIfSold - investLoanBal - homeLoanBal - netInvestIntCost,
     ),
     yearly,
   };

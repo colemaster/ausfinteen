@@ -2,17 +2,28 @@ plugins {
     id 'com.android.application'
 }
 
+import groovy.json.JsonSlurper
+
+def pkgFile = rootProject.file('../package.json')
+def pkg = new JsonSlurper().parse(pkgFile)
+def pkgVersion = pkg.version.toString()
+def pkgParts = pkgVersion.split('\\.')*.toInteger()
+def derivedVersionCode = pkgParts[0] * 10000 + pkgParts[1] * 100 + pkgParts[2]
+
 android {
     namespace 'com.ausfintools.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.ausfintools.app"
         minSdk 26
-        targetSdk 35
-        versionCode 71300
-        versionName "7.13.0"
-        resConfigs "en"
+        targetSdk 36
+        versionCode derivedVersionCode
+        versionName pkgVersion
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     signingConfigs {
@@ -21,7 +32,7 @@ android {
             storePassword "ausfintools2026"
             keyAlias "ausfintools"
             keyPassword "ausfintools2026"
-            enableV1Signing true
+            enableV1Signing false
             enableV2Signing true
             enableV3Signing true
         }
@@ -48,7 +59,8 @@ android {
 
     // Do not double-compress web font / media assets that are already compressed
     androidResources {
-        noCompress 'woff2', 'webp', 'avif', 'jpg', 'png', 'mp3', 'ogg'
+        localeFilters += ['en']
+        noCompress 'woff2', 'webp', 'avif', 'jpg', 'png', 'mp3', 'ogg', 'wasm'
     }
 
     packaging {

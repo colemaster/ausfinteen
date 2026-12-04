@@ -28,14 +28,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Deep-link support for ausfintools:// and https://ausfintools.com -->
-            <intent-filter android:autoVerify="false">
+            <!-- Deep-link support for custom ausfintools:// scheme -->
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="ausfintools" />
+            </intent-filter>
+
+            <!-- App link support for https://ausfintools.com -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:host="ausfintools.com"
+                    android:scheme="https" />
+                <data
+                    android:host="www.ausfintools.com"
                     android:scheme="https" />
             </intent-filter>
 

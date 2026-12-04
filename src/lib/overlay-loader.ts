@@ -1,32 +1,64 @@
 /**
- * On-demand loader for the React overlay host (command palette + shortcuts modal).
+ * On-demand loader for the React overlay host (command palette + shortcuts + performance modal)
+ * and the Sonner toast viewport.
  *
- * Why this exists: `CommandPalette` pulls in React, `cmdk` and `fuse.js`. Mounting it
- * as an Astro island put all of that on every page's critical path just so a keyboard shortcut
- * would work. Instead the Navbar (plain `.astro`, no framework) calls the functions below, and
- * React is only fetched the first time the user reaches for the palette.
- *
- * Both overlays self-register their document/window listeners on mount and expose their state
- * purely through custom events, so this module never needs to know how to open them — it only has
- * to guarantee the host exists before the open event is dispatched.
+ * Astro's ClientRouter replaces `document.body` on client-side route swaps, which detaches any
+ * previously appended `#overlay-host` / `#toast-host` container. We therefore check `.isConnected`
+ * on the live DOM container and tear down roots on `astro:before-swap` so overlays and toasts
+ * work cleanly across every route change without leaking listeners or mounting duplicate roots.
  */
 
-type RootHandle = { render: (node: unknown) => void };
+type RootHandle = { render: (node: unknown) => void; unmount?: () => void };
 type CreateRoot = (container: Element) => RootHandle;
 
 let mountPromise: Promise<void> | null = null;
 let toastMountPromise: Promise<void> | null = null;
-
-/** True once the React host has been mounted. */
+let overlayRoot: RootHandle | null = null;
+let toastRoot: RootHandle | null = null;
 let mounted = false;
+let toastMounted = false;
+let swapCleanupWired = false;
+
+function resetOverlayHost(): void {
+  if (overlayRoot?.unmount) {
+    try {
+      overlayRoot.unmount();
+    } catch {}
+  }
+  overlayRoot = null;
+  mounted = false;
+  mountPromise = null;
+}
+
+function resetToastHost(): void {
+  if (toastRoot?.unmount) {
+    try {
+      toastRoot.unmount();
+    } catch {}
+  }
+  toastRoot = null;
+  toastMounted = false;
+  toastMountPromise = null;
+}
+
+function wireSwapCleanup(): void {
+  if (swapCleanupWired || typeof document === 'undefined') return;
+  swapCleanupWired = true;
+  document.addEventListener('astro:before-swap', () => {
+    resetOverlayHost();
+    resetToastHost();
+  });
+}
 
 export function isOverlayHostMounted(): boolean {
-  return mounted;
+  if (typeof document === 'undefined') return false;
+  const host = document.getElementById('overlay-host');
+  return Boolean(mounted && host && host.isConnected);
 }
 
 function hostContainer(id: string): HTMLElement {
   let host = document.getElementById(id);
-  if (!host) {
+  if (!host || !host.isConnected) {
     host = document.createElement('div');
     host.id = id;
     document.body.appendChild(host);
@@ -35,48 +67,56 @@ function hostContainer(id: string): HTMLElement {
 }
 
 function ensureHost(): Promise<void> {
+  wireSwapCleanup();
+  if (mounted && !isOverlayHostMounted()) {
+    resetOverlayHost();
+  }
+
   if (!mountPromise) {
+    const container = hostContainer('overlay-host');
     mountPromise = (async () => {
-      // Sequential rather than parallel: `react-dom/client` and the host both need to agree on a
-      // single React instance, and `resolve.dedupe` in astro.config.mjs guarantees one copy.
       const { createRoot } = (await import('react-dom/client')) as { createRoot: CreateRoot };
       const { createElement } = await import('react');
       const { OverlayHost } = await import('@/components/OverlayHost');
 
-      // `render()` schedules work; the dialogs only subscribe to their open
-      // events from an effect. Wait for the host's ready event so the first
-      // open request cannot race the React commit.
+      const liveContainer = container.isConnected ? container : hostContainer('overlay-host');
       const ready = new Promise<void>(resolve => {
         document.addEventListener('overlay-host-ready', () => resolve(), { once: true });
       });
-      createRoot(hostContainer('overlay-host')).render(createElement(OverlayHost));
+      overlayRoot = createRoot(liveContainer);
+      overlayRoot.render(createElement(OverlayHost));
       await ready;
       mounted = true;
     })().catch((error: unknown) => {
-      // A failed load must not poison later attempts.
       mountPromise = null;
+      mounted = false;
       throw error;
     });
   }
   return mountPromise;
 }
 
-/**
- * Mount just the toast viewport, without the command palette.
- *
- * Toasts are triggered by routine interactions, so pulling the palette's dependency graph
- * (cmdk, fuse.js) in to render a "Saved!" message would be a poor trade.
- */
 function ensureToastHost(): Promise<void> {
+  wireSwapCleanup();
+  const existing = typeof document !== 'undefined' ? document.getElementById('toast-host') : null;
+  if (toastMounted && (!existing || !existing.isConnected)) {
+    resetToastHost();
+  }
+
   if (!toastMountPromise) {
+    const container = hostContainer('toast-host');
     toastMountPromise = (async () => {
       const { createRoot } = (await import('react-dom/client')) as { createRoot: CreateRoot };
       const { createElement } = await import('react');
       const { ToastHost } = await import('@/components/ToastHost');
 
-      createRoot(hostContainer('toast-host')).render(createElement(ToastHost));
+      const liveContainer = container.isConnected ? container : hostContainer('toast-host');
+      toastRoot = createRoot(liveContainer);
+      toastRoot.render(createElement(ToastHost));
+      toastMounted = true;
     })().catch((error: unknown) => {
       toastMountPromise = null;
+      toastMounted = false;
       throw error;
     });
   }
@@ -101,10 +141,7 @@ export async function openPerformanceModal(): Promise<void> {
   document.dispatchEvent(new CustomEvent('open-performance-modal'));
 }
 
-/**
- * Ensure the Sonner viewport is mounted before the first toast is dispatched.
- * Exported for `src/lib/toast.ts`, which is the only caller.
- */
+/** Ensure the Sonner viewport is mounted before the first toast is dispatched. */
 export async function ensureToastHostMounted(): Promise<void> {
   await ensureToastHost();
 }

@@ -264,7 +264,7 @@ export function applyCumulativeScenarios(input: CumulativeScenarioInput): Cumula
         : Math.round((totalLiquid / Math.abs(monthlySurplusAfterShocks)) * 10) / 10;
 
   const isFatal =
-    (input.jobLossMonths > 0 && burn > totalLiquid) ||
+    (input.jobLossMonths > 0 && burn * input.jobLossMonths > totalLiquid) ||
     (input.jobLossMonths === 0 && monthlySurplusAfterShocks < 0 && totalLiquid < Math.abs(monthlySurplusAfterShocks) * 6);
 
   const parts: string[] = [];
@@ -374,7 +374,10 @@ export function runFinancialStressTest(params: StressTestParams): StressTestResu
   const preTaxEquivalentOffsetYield = currentMortgageInterestRate / Math.max(0.01, 1 - combinedMTR);
   const hisaNetReturnAfterTax = hisaInterestRate * (1 - combinedMTR);
   const netRateDifference = currentMortgageInterestRate - hisaNetReturnAfterTax;
-  const offsetArbitrageAdvantagePerYear = Math.round(liquidCashSavings * netRateDifference);
+  const offsettableCash = mortgageDebtBalance > 0
+    ? Math.min(liquidCashSavings, Math.max(0, mortgageDebtBalance - mortgageOffsetBalance))
+    : 0;
+  const offsetArbitrageAdvantagePerYear = Math.round(offsettableCash * netRateDifference);
 
   // 4. Centrelink JobSeeker LAWP
   const jobSeekerLAWPWeeks = calcJobSeekerLAWP(

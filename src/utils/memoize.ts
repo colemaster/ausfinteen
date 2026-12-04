@@ -1,20 +1,17 @@
 /**
- * High-performance LRU Memoization utility for client-side financial calculations.
+ * High-performance True LRU Memoization utility for client-side financial calculations.
  * Prevents redundant computations when parameters remain identical across re-renders.
  */
 function makeKey(args: readonly unknown[]): string {
-  const len = args.length;
-  if (len === 1) {
+  if (args.length === 1) {
     const a = args[0];
-    if (typeof a === 'number' || typeof a === 'string' || typeof a === 'boolean') return String(a);
+    if (typeof a === 'number') return `n:${Object.is(a, -0) ? '-0' : a}`;
+    if (typeof a === 'string') return `s:${a}`;
+    if (typeof a === 'boolean') return `b:${a}`;
+    if (a === undefined) return 'u:';
+    if (a === null) return 'l:';
   }
-  for (let i = 0; i < len; i++) {
-    const a = args[i];
-    if (a !== null && typeof a === 'object') {
-      return JSON.stringify(args);
-    }
-  }
-  return args.join(';');
+  return JSON.stringify(args, (_k, v) => (v === undefined ? '__undef__' : v));
 }
 
 export function memoize<TArgs extends readonly unknown[], TResult>(
@@ -26,15 +23,19 @@ export function memoize<TArgs extends readonly unknown[], TResult>(
   return (...args: TArgs): TResult => {
     const key = makeKey(args);
     if (cache.has(key)) {
-      return cache.get(key) as TResult;
+      const value = cache.get(key) as TResult;
+      // Refresh insertion order for true Least-Recently-Used eviction
+      cache.delete(key);
+      cache.set(key, value);
+      return value;
     }
 
     const result = fn(...args);
 
     if (cache.size >= maxCacheSize) {
-      const firstKey = cache.keys().next().value;
-      if (firstKey !== undefined) {
-        cache.delete(firstKey);
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey !== undefined) {
+        cache.delete(oldestKey);
       }
     }
 

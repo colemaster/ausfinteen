@@ -8,7 +8,7 @@ import { OdometerCounter } from '@/components/shared/OdometerCounter';
 import { QuickPresetBar, type ScenarioPreset } from '../../components/ui/QuickPresetBar';
 import { CalculatorActions } from '../../components/shared/CalculatorActions';
 import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, encodePlanToHash, decodePlanFromHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
 import {
   FileText,
   Home,
@@ -346,6 +346,7 @@ export function CGTEngineCalc() {
       const r = cgtOnDisposal(purchasePrice, salePrice, {
         buyCosts: buyingCosts,
         sellCosts: sellingCosts,
+        renovations,
         holdingCosts: holdingCosts,
         capitalWorksClaimed: assetType === 'property' ? div43Clawback : 0,
         incomeProducedWhileRented: assetType === 'property' && wasRentedOut ? 1 : 0,
@@ -354,7 +355,7 @@ export function CGTEngineCalc() {
       }, { currentYearLosses: currentLosses, carriedForwardLosses: priorLosses });
       return r.atoReferences;
     },
-    [assetType, purchasePrice, salePrice, buyingCosts, sellingCosts, holdingCosts, div43Clawback, wasRentedOut, rentedMonths, ownershipMonths, currentLosses, priorLosses],
+    [assetType, purchasePrice, salePrice, buyingCosts, sellingCosts, renovations, holdingCosts, div43Clawback, wasRentedOut, rentedMonths, ownershipMonths, currentLosses, priorLosses],
   );
 
   const result = useMemo(() => {
@@ -449,11 +450,9 @@ export function CGTEngineCalc() {
       electedSixYear,
       rentedMonths,
     };
-    const hash = await encodePlanToHash(state);
-    const url = `${window.location.origin}${window.location.pathname}#plan=${hash}`;
+    const url = await writePlanToUrlHash(state);
     setShareUrl(url);
     setShowShareModal(true);
-    navigator.clipboard.writeText(url);
     toast.success('Shareable link copied to clipboard!');
   };
 

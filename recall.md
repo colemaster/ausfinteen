@@ -65,6 +65,8 @@
 | v7.10.0 | SDK, Deps & Codebase Refresh (4 Nov 2026) | Node.js 26.13.0 LTS ("Lithium"), Astro 7.4.5, Vitest 5.1.0, Tailwind 4.3.4, Lucide 1.68.0 | Pushed |
 | v7.11.0 | 6 Nov 2026 Content Update & 15yo QLD Brisbane High School Student First Job Deep Analysis | Full statutory & market update as of 6 Nov 2026 + deep analysis for a 15-year-old Brisbane (QLD) female high school student with her first casual job: QLD Child Employment Act 2006 (Form CE1, 12h term / 38h holiday rules, 10pm-6am curfew, 6pm safe escort), 8-industry Modern Awards pay & shift matrix (including 1.5h Retail student shift rule & upcoming 1 Dec 2026 FWC [2026] FWCFB 75 step-ups), 52-week term + holiday cash-flow & super model, Brisbane shopping center hiring hubs & 50c TransLink commuting, Year 10 SET Plan / QCAA QCE / Work Experience / SATs, healthcare privacy (Form MS004/MS011 own Medicare card, My Health Record at 14+, 7 Brisbane headspace hubs), TFN/LITO ($22,866 effective threshold reconciliation), and 5.0%–5.80%+ Youth HISA comparison | Pushed |
 | v7.12.0 | Full-Featured Android App & Installable APK (`android/`) | Complete Android app project under `android/` (native Chromium WebView + offline virtual HTTPS asset server bundling all 21 Astro static pages, React 19 calculators, adaptive launcher icons, home-screen app shortcuts, hardware/predictive back navigation, native PDF/Print export via `PrintManager`, native Share Sheet, external statutory link handling, and signed/installable release + debug APKs) | Pushed |
+| v7.13.0 | SDK, Deps & Standalone Routes Refresh (19 Nov 2026) | Updated Astro 7.4.13, Vite 8.3.8, React 19.3.1, restored standalone calculator routes, initial E2E/workflow test suite | Pushed |
+| v7.14.0 | Full SDK/Toolchain Upgrade, Financial Engine Fixes, E2E Options & Subpath/Android Overhaul (4 Dec 2026) | Node 26.13.1 LTS, Temurin JDK 21.0.13.1, Android SDK 36 + Gradle 9.3.1 / AGP 9.1.0, latest npm deps (`astro` 7.4.14, `vite` 8.4.1, `lucide-react` 1.87.0, `recharts` 3.11.3, `vitest` 5.1.2, `@types/react` 19.3.3), removed unused `react-router-dom`/`cmdk`, fixed 18+ P0/P1 financial engine bugs (`TeenSuper`, `SuperDrawdown` couple pension & 20 Sep 2026 rates, `DirectVsDR`/`OffsetVsDR`, `FinancialStressTest`, `PayslipAnalyzer` FWC `[2026] FWCFB 75`, `FirstCarCostCalculator`, `CGTEngine` foreign resident/LITO, `TaxSavings` LITO + $1k standard deduction, `InvestmentCompare`, `HECSPayoff`, `EVNovatedLease`, `BrisbaneUniExplorer`/`brisbane-data.ts` CSP bands, `BNPLDebtTrapVisualizer`, `SavingsRate`, `HouseAffordability` & WA May 2026 FHOR, `PropertyResearch`, `TeenTax`, `TeenSavingsAccountFinder`, `FIRE`), fixed all 8 user options E2E + Landing SSR hydration fix, fixed `ClientRouter` `OverlayHost`/`ToastHost` detachment, `PrintResultButton`, `Portfolio`/`TeenProfile` sync, real ISO QR code generator, full `VITE_BASE` subpath compatibility, hardened `server.mjs`, Android SDK 36 Edge-to-Edge + MediaStore CSV bridge + deep-links, expanded E2E & CI workflows | Pushed |
 
 
 ---
@@ -2289,3 +2291,63 @@ Before modifying any code, conducted a full-codebase audit across build/config i
 4. Fix all view deep-linking (`?topic=`, `?tab=`, `?age=`, `?preset=`), `Navbar.astro`, `Footer.astro`, `theme-core.ts`, `motion-core.ts`, `PrintResultButton.tsx`, `GlobalKeyboardShortcuts.astro`, `TeenProfileContext.tsx`, `PortfolioContext.tsx`, `server.mjs`, `public/sw.js`, and `.github/workflows/deploy.yml`.
 5. Expand `src/workflows.test.tsx` and `src/views/views.test.tsx` to cover every calculator, view, option, preset, tab, and deep-link workflow end-to-end.
 6. Run `npm run check`, `npm run perf`, and `npm run android:build`, commit, and push to GitHub.
+
+
+---
+
+## v7.14.0 — FULL SDK/TOOLCHAIN UPGRADE, FINANCIAL ENGINE FIXES, E2E USER OPTIONS & SUBPATH/ANDROID OVERHAUL (26 Nov 2026)
+
+### User Request (Verbatim)
+> `"update all the sdk + libs + deps + codebase to the latest versions - optimise with new features - enhancements + bugfixes - check e2e all the options - check all the workflows"`
+
+### 1. Comprehensive Audit Findings Recorded Before Code Changes
+1. **SDKs, Toolchains & Dependencies**:
+   - Runtime upgraded to **Node.js 26.13.1 LTS ("Lithium")** (`npm 11.20.0`), **OpenJDK Temurin 21.0.13.1 LTS**, and **Android SDK 36** (`build-tools 36.1.0`) persistently in `~/.local/toolchains/`.
+   - Outdated npm packages: `lucide-react` (`1.75.0 → 1.80.0`), `recharts` (`3.11.0 → 3.11.1`), `vitest` & `@vitest/ui` (`5.1.1 → 5.1.2`), `@types/react` (`19.3.0 → 19.3.3`), `rollup-plugin-visualizer` (`7.1.3 → 7.3.0`).
+   - Unused production dependencies removed: `react-router-dom` and `cmdk`, along with dead legacy SPA files (`/index.html`, `src/components/layout/*`, `src/components/ui/CommandPalette.tsx`).
+   - `astro.config.mjs` oversubscribed `parallelPrerender * concurrency: 16` (240 workers) and emitted `dist/report.html` into production; `vitest.config.ts` lacked `react({ compiler: true })` parity.
+
+2. **P0/P1 Financial Engine & Calculator Bugs**:
+   - `TeenSuper`: `superComparison` multiplied by `12` instead of dividing annual income by `12` (`144×` overstatement), ignored 15% super contributions tax / LISTO cap, and showed contradictory advice below `$18,200`.
+   - `SuperDrawdown`: Couple Age Pension halved `maxCoupleCombinedFortnightly` then subtracted full combined couple asset/income tapers; truncated `projectionYears: 35` so retiring at 60 stopped at age 94 (`bequestValueAtAge95 = $0` and false `"Age 100+ Perpetual"`); pre-20-Sep-2026 Centrelink rates updated to 20 Sep 2026 statutory rates (`$1,237.70` single / `$1,866.00` couple, `1.75%`/`3.75%` deeming).
+   - `DirectVsDR` & `OffsetVsDR`: Debt recycling loan interest and tax deductions were tracked for display only and omitted from net wealth; `OffsetVsDR` bar `fill="var(--color-dr)"` rendered solid black with blank legends.
+   - `FinancialStressTest`: `essentialExpenses` already included mortgage repayments, so `maxSurvivableRate` double-counted the mortgage; `applyCumulativeScenarios` checked 1 month of burn instead of `burn * jobLossMonths`; `offsetArbitrageAdvantagePerYear` ignored `mortgageDebtBalance`.
+   - `InvestmentCompare`: Toggling 50% CGT discount double-taxed returns already taxed monthly at full marginal rate (including Super/Savings/Tax-Free) and had blank chart legends + unclamped `crashYear`.
+   - `HECSPayoff`: Asymmetric freed-cashflow reinvestment and ignored residual unpaid HECS debt at `projectionYears` in 4-way comparison; unreadable `bg-primary/10 text-primary-foreground` pill in light mode.
+   - `PayslipAnalyzer`: Initialized adult base rate from `profile.hourlyRate` (junior rate), double-applying the junior discount on mount/reset; stale 2024-25 preset rates; double Sunday penalty in copy; added 1 Dec 2026 FWC `[2026] FWCFB 75` `>6 months tenure` support for 18–20yo workers.
+   - `FirstCarCostCalculator`: Used flat simple interest (`price * 0.125 * 3`) instead of amortized P&I loan and added loan interest to vehicle depreciable value.
+   - `CGTEngine`: Foreign resident individuals were taxed at resident brackets + 2% Medicare instead of `FOREIGN_RESIDENT_TAX_BRACKETS_2026_27` (`30%` from `$1`, `0%` Medicare); resident calc omitted `calcLITO`; Div 6AA minor calc falsely added 2% Medicare below `$28,011`; capital losses on asset disposal weren't added to carry-forward losses; `cgtOnDisposal` omitted `renovations`.
+   - `TaxSavings`: Omitted `calcLITO`; `marginalRateBrackets` had off-by-$1 slice sums; `SuperSalarySacrifice` capped input at `$30,000` instead of allowing `$32,500` FY26-27 cap + carry-forward; added FY2026-27 `$1,000` standard deduction toggle.
+   - `EVNovatedLease`: ICE option used EV home-charging cost instead of petrol; flat marginal rate overstated bracket-crossing tax savings; updated FY2026-27 LCT (`$91,661`) & EV home charging (`5.47c/km`) defaults.
+   - `SavingsRate`, `HouseAffordability`, `PropertyResearch`, `TeenTax`, `BNPLDebtTrapVisualizer`, `TeenSavingsAccountFinder`, `BrisbaneUniExplorer`, `brisbane-data.ts` CSP fee bands, `formatters.ts`, `memoize.ts` (true LRU), and real scannable QR SVG in `share-state.ts`.
+
+3. **E2E User Options, Cross-Page State, `VITE_BASE`, Server & Android**:
+   - Fixed all 8 user options (`theme`, `accent`, `scale`, `contrast` + new UI toggle in Navbar, `motion`, `sound`, `wakelock`, `compact`) across reload, URL sharing, and `ClientRouter` swaps.
+   - Fixed `overlay-loader.ts` re-attaching `#overlay-host` and `#toast-host` when Astro `ClientRouter` swaps `document.body`.
+   - Fixed `PrintResultButton.tsx` cleaning up `#ausfintools-print-styles` after print/navigation so non-calculator pages never print blank.
+   - Fixed `Navbar.astro` listening on `window` for `aus:profile-change` & `storage`, dynamic version from `package.json`, `PortfolioContext` `useSyncExternalStore` + `PortfolioField` local override unlock, and `#plan=` hash writing to `window.location.hash` with full field round-trips.
+   - Fixed `VITE_BASE` (`/PersonalFinanceToolkit/`) across `Navbar.astro`, `Footer.astro`, `Breadcrumbs.astro`, `GlobalKeyboardShortcuts.astro`, `SEOHead.astro`, `router.tsx`, `SmartImage.tsx`, `public/sw.js`, `public/manifest.webmanifest`, `server.mjs`, and `scripts/perf-report.mjs`.
+   - Hardened `server.mjs` (`pipeline()`, `ETag`/`304`, no immutable cache-poisoning on 404s, `.txt`/`.wasm` MIME, `VITE_BASE`, `--self-check`).
+   - Upgraded `android/` to `v7.14.0` (`versionCode 71400`, `compileSdk 36`, `targetSdk 36`, Gradle/AGP latest), fixed `AndroidManifest.xml` deep-link `<intent-filter>` split, `#plan=` fragment preservation, Android 15/16 Edge-to-Edge `WindowInsets`, pinch-zoom, and `blob:`/`data:` CSV export bridge.
+
+### 2. Dec 4, 2026 Execution Pass Addendum (`v7.14.0` Completion & Verification)
+- **User Request (4 Dec 2026)**:
+  > `"update all the sdk + libs + deps + codebase to the latest versions - optimise with new features - enhancements + bugfixes - check e2e all the options - check all the workflows"`
+- **Scope**:
+  - Refresh npm dependencies to latest Dec 2026 releases (`astro` `7.4.14`, `@astrojs/sitemap` `3.7.7`, `@vitejs/plugin-react` `6.3.1`, `vite` `8.4.1`, `lucide-react` `1.87.0`, `recharts` `3.11.3`).
+  - Fix remaining core regressions (`overlay-loader.ts` concurrent root race & swap cleanup, `PortfolioContext`/`TeenProfileContext` snapshot caching & double-dispatch, `useUrlParams.ts` empty override, React-free `wakelock-core.ts`, `sound-synthesizer.ts` `enabled` state, `chart.tsx` Tailwind v4 CSS vars, `AccentColorPicker.tsx` & `useTheme.tsx` persistence).
+  - Complete all 8 E2E user options (`theme`, `accent`, `scale`, `contrast`, `motion`, `sound`, `wakelock`, `compact`), Astro shell `VITE_BASE` subpath support, `server.mjs --self-check`, `scripts/perf-report.mjs` fixes, and `.github/workflows/deploy.yml` CI verification.
+  - Apply all P0/P1 financial engine, calculator UI, and FY2026-27 statutory data fixes (including `TeenSuper`, `SuperDrawdown`, `DirectVsDR`, `OffsetVsDR`, `FinancialStressTest`, `InvestmentCompare`, `HECSPayoff`, `PayslipAnalyzer` FWC `[2026] FWCFB 75`, `FirstCarCostCalculator`, `CGTEngine`, `TaxSavings`, `EVNovatedLease`, `BrisbaneUniExplorer` / `brisbane-data.ts` CSP bands, `BNPLDebtTrapVisualizer`, `SavingsRate`, `HouseAffordability` / WA FHB May 2026, `PropertyResearch`, `TeenTax`, `TeenSavingsAccountFinder`, `FIRE`).
+  - Upgrade `android/` to `compileSdk 36` / `targetSdk 36` / AGP `9.1.0` & Gradle `9.3.1` / dynamic `7.14.0` versioning / Edge-to-Edge `WindowInsets` / `#plan=` deep-link preservation / `downloadCsv` bridge / dynamic system bar theme / pinch-zoom / predictive back, and rebuild signed `android/AusFinTools-v7.14.0.apk`.
+  - Verify all tests, builds (`/` and `VITE_BASE=/PersonalFinanceToolkit/`), `server.mjs --self-check`, perf report, live Chromium E2E options/workflows, then commit and push to GitHub.
+
+### 3. Final Verified Results (Dec 4, 2026)
+- **Dependencies (`npm outdated`)**: Empty output (0 outdated packages, 0 vulnerabilities).
+- **Test Suite (`npm test` / `vitest run`)**: **59 test files passed (59)**, **1,051 tests passed (1,051)** (including `src/options-workflows.test.tsx`).
+- **Typecheck (`npm run typecheck`)**: `astro sync && tsc --noEmit` -> `EXIT=0`.
+- **Production Builds & Self-Checks**:
+  - Root (`/`): `30 page(s) built in 1.87s`, critical-path perf total `6,601.4 KB` gzip across 30 pages (worst `/careers-employment/` @ `336.6 KB` gzip / `148.9 KB` blocking), `node server.mjs --self-check` -> `OK`.
+  - GitHub Pages Subpath (`VITE_BASE=/PersonalFinanceToolkit/`): `30 page(s) built in 1.82s`, perf total `6,610.1 KB` gzip, `server:check` -> `OK`.
+  - `npm run perf:compare`: `EXIT=0`, `docs/perf-baseline.json` unmodified (`git diff --stat docs/perf-baseline.json` empty).
+- **Android APK (`npm run android:build`)**: Compiled with Android SDK `36` (`compileSdk 36`, `targetSdk 36`, `build-tools 36.0.0`), AGP `9.1.0`, Gradle `9.3.1`, outputting signed `android/AusFinTools-v7.14.0.apk` (`8.6M`; superseded `AusFinTools-v7.12.0.apk` removed).
+- **Live Headless Chromium CDP E2E (`127.0.0.1:48123`)**: Fixed SSR hydration mismatch (`Minified React error #418`) discovered in `Landing.tsx` when reloading with persisted `aus_compact=1`; re-verified after rebuild with **0 console errors**, **0 uncaught exceptions**, **0 failed HTTP requests**, all 8 options persisting across reload, `#overlay-host` Command Palette mounting, and `/cgt-engine/` + `/ev-novated-lease/` rendering cleanly.

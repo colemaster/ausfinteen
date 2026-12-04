@@ -113,6 +113,25 @@ describe('HECS-HELP Calculation Engine', () => {
     expect(result.voluntaryPayoffYears).toBe(0);
     expect(result.totalRepaidWithVoluntary).toBe(3000); // capped at starting debt
     expect(result.schedule[0].startingBalance).toBe(0);
+    expect(result.finalWealthVoluntaryPayoff).toBeGreaterThan(7000);
+  });
+
+  it('subtracts unpaid residual HECS debt when income stays below repayment threshold', () => {
+    const res = simulateHECSPayoff({
+      currentDebt: 40000,
+      annualIncome: 50000,
+      incomeGrowthRate: 0,
+      indexationRate: 0.03,
+      lumpSumAvailable: 10000,
+      monthlyVoluntaryPayment: 0,
+      mortgageRate: 0.06,
+      etfExpectedReturn: 0.08,
+      hisaRate: 0.05,
+      useMarginal2025System: true,
+      projectionYears: 5,
+    });
+    // Debt indexes up while $10k grows: net wealth must subtract remaining unpaid HECS
+    expect(res.finalWealthETFInvesting).toBeLessThan(10000 * Math.pow(1.08, 5));
   });
 });
 

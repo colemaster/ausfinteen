@@ -12,6 +12,7 @@ import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { Car, CheckCircle2, Flame, Wrench, TrendingDown, ShieldCheck } from 'lucide-react';
 import { firstCarTotalCostOfOwnership } from './engine';
+import { monthlyRepayment } from '@/utils/financial';
 import { formatCurrency } from '@/utils/formatters';
 
 interface FirstCarInputs {
@@ -65,7 +66,7 @@ const CAR_PRESETS: ScenarioPreset<FirstCarInputs>[] = [
     id: 'finance-trap',
     label: '$15k Finance Trap',
     badge: '12.5% Debt Trap',
-    description: 'Dealer finance trap showing how $15k balloons with $5.6k interest + mandatory comprehensive',
+    description: 'Dealer finance trap showing how $15k balloons with ~$3.1k P&I loan interest + mandatory comprehensive',
     values: {
       purchasePrice: 15000,
       purchaseType: 'loan',
@@ -127,22 +128,26 @@ export function FirstCarCostCalculator() {
   const weeklyRunningCost = annualRunningCosts / 52;
 
   // Statutory upfront acquisition costs (QLD schedule)
-  const ppsrFee = 2.00;
-  const tmrTransferFee = 33.65;
+  const ppsrFee = TEEN_CAR_COST_DEFAULTS.ppsrCheckFee;
+  const tmrTransferFee = TEEN_CAR_COST_DEFAULTS.qldTransferFee;
   const transferDuty = Math.round(purchasePrice * 0.03); // standard 3.0% for 1-4 cyl
   const totalDayOneStatutoryFees = ppsrFee + tmrTransferFee + transferDuty;
   const totalDayOneCashRequired = purchasePrice + totalDayOneStatutoryFees;
 
-  // Loan trap math (12.5% p.a. dealer/bank finance over 3 years)
+  // Amortized monthly P&I loan math (12.5% p.a. dealer/bank finance over 3 years)
   const loanInterestRate = 0.125;
   const loanTermYears = 3;
-  const totalLoanInterest = purchaseType === 'loan' ? purchasePrice * loanInterestRate * loanTermYears : 0;
+  const amortizedInterestIfFinanced =
+    purchasePrice > 0 && loanTermYears > 0
+      ? Math.max(0, monthlyRepayment(purchasePrice, loanInterestRate * 100, loanTermYears) * loanTermYears * 12 - purchasePrice)
+      : 0;
+  const totalLoanInterest = purchaseType === 'loan' ? amortizedInterestIfFinanced : 0;
   const totalPurchaseCost = purchasePrice + totalLoanInterest;
 
-  // 5-year total cost of ownership with depreciation
+  // 5-year total cost of ownership: depreciation strictly on vehicle purchasePrice, loan interest added to cash outlay & net cost
   const tco = useMemo(
-    () => firstCarTotalCostOfOwnership(totalPurchaseCost, annualRunningCosts, 5, depreciationRatePct / 100),
-    [totalPurchaseCost, annualRunningCosts, depreciationRatePct]
+    () => firstCarTotalCostOfOwnership(purchasePrice, annualRunningCosts, 5, depreciationRatePct / 100, totalLoanInterest),
+    [purchasePrice, annualRunningCosts, depreciationRatePct, totalLoanInterest]
   );
 
   const weeklyCostWithLoan = weeklyRunningCost + (totalLoanInterest / 156);
@@ -395,7 +400,7 @@ export function FirstCarCostCalculator() {
           </div>
           <div className="p-2.5 rounded-xl bg-background/80 border border-border/60">
             <span className="text-[10px] text-muted-foreground block">TMR Vehicle Transfer Fee</span>
-            <span className="font-mono font-bold text-foreground text-sm">$33.65</span>
+            <span className="font-mono font-bold text-foreground text-sm">${tmrTransferFee.toFixed(2)}</span>
             <span className="text-[9px] text-muted-foreground block">Payable within 14 days</span>
           </div>
           <div className="p-2.5 rounded-xl bg-background/80 border border-border/60">
@@ -512,7 +517,7 @@ export function FirstCarCostCalculator() {
           <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
           <div>
             <span className="font-bold block mb-0.5">Barefoot Cash Strategy Approved!</span>
-            By buying outright in cash, you save <strong>${Math.round(purchasePrice * loanInterestRate * loanTermYears).toLocaleString()} in loan interest</strong>, retain the freedom to choose appropriate insurance, and experience minimal depreciation loss. Always do an official $2 PPSR check at <strong>ppsr.gov.au</strong> before handing over any money!
+            By buying outright in cash, you save <strong>${Math.round(amortizedInterestIfFinanced).toLocaleString()} in loan interest</strong>, retain the freedom to choose appropriate insurance, and experience minimal depreciation loss. Always do an official $2 PPSR check at <strong>ppsr.gov.au</strong> before handing over any money!
           </div>
         </div>
       )}

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { RotateCcw, Copy, Check } from 'lucide-react';
+import { RotateCcw, Copy, Check, Share2 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { sound } from '@/lib/sound-synthesizer';
+import { copyTextToClipboard, copyShareLink } from '@/lib/share-state';
 import { cn } from '@/lib/utils';
 
 export interface CalculatorActionsProps {
@@ -9,6 +10,8 @@ export interface CalculatorActionsProps {
   getSummaryText?: () => string;
   summaryText?: string;
   summaryTitle?: string;
+  onShare?: () => void | Promise<void>;
+  showShareLink?: boolean;
   className?: string;
   extraActions?: React.ReactNode;
 }
@@ -19,6 +22,8 @@ export const CalculatorActions: React.FC<CalculatorActionsProps> = React.memo(
     getSummaryText,
     summaryText,
     summaryTitle = 'Calculation Summary',
+    onShare,
+    showShareLink = true,
     className,
     extraActions,
   }) {
@@ -36,14 +41,23 @@ export const CalculatorActions: React.FC<CalculatorActionsProps> = React.memo(
       const textToCopy = getSummaryText ? getSummaryText() : summaryText;
       if (!textToCopy) return;
 
-      try {
-        await navigator.clipboard.writeText(textToCopy);
+      const ok = await copyTextToClipboard(textToCopy);
+      if (ok) {
         sound.playClick();
         setCopied(true);
         toast.success(`${summaryTitle} copied to clipboard!`);
         setTimeout(() => setCopied(false), 2500);
-      } catch {
+      } else {
         toast.error('Failed to copy to clipboard');
+      }
+    };
+
+    const handleShare = async () => {
+      sound.playClick();
+      if (onShare) {
+        await onShare();
+      } else {
+        await copyShareLink();
       }
     };
 
@@ -52,11 +66,11 @@ export const CalculatorActions: React.FC<CalculatorActionsProps> = React.memo(
     return (
       <div
         className={cn(
-          'flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-border/50 text-xs text-muted-foreground',
+          'no-print flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-border/50 text-xs text-muted-foreground',
           className
         )}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {onReset && (
             <button
               type="button"
@@ -94,13 +108,21 @@ export const CalculatorActions: React.FC<CalculatorActionsProps> = React.memo(
               )}
             </button>
           )}
+
+          {showShareLink && (
+            <button
+              type="button"
+              onClick={handleShare}
+              className="tactile-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-muted text-foreground transition-all duration-150 cursor-pointer text-xs font-semibold shadow-xs hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
+              title="Copy shareable URL for this scenario"
+            >
+              <Share2 className="w-3.5 h-3.5 text-primary" />
+              <span>Share Link</span>
+            </button>
+          )}
         </div>
 
-        {extraActions && (
-          <div className="flex items-center gap-2">
-            {extraActions}
-          </div>
-        )}
+        {extraActions && <div className="flex items-center gap-2">{extraActions}</div>}
       </div>
     );
   }

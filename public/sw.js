@@ -1,17 +1,20 @@
 /**
  * AusFinance Suite Service Worker
- * Version: 7.13.0
- * Provides offline support, aggressive static asset caching, and background sync.
+ * Version: 7.14.0
+ * Provides offline support, aggressive static asset caching, and subpath awareness.
  */
 
-const CACHE_NAME = 'ausfinance-v7.13.0';
+const CACHE_NAME = 'ausfinance-v7.14.0';
+const BASE = new URL('./', self.registration.scope).pathname.replace(/\/$/, '');
+const withBase = (p) => `${BASE}${p}` || '/';
+
 const STATIC_ASSETS = [
-  '/',
-  '/favicon.svg',
-  '/manifest.webmanifest',
-  '/robots.txt',
-  '/calculators',
-  '/profile',
+  withBase('/'),
+  withBase('/favicon.svg'),
+  withBase('/manifest.webmanifest'),
+  withBase('/robots.txt'),
+  withBase('/calculators'),
+  withBase('/profile'),
 ];
 
 // Precache essential static shell
@@ -88,7 +91,7 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cached = await caches.match(request);
           if (cached) return cached;
-          const fallback = await caches.match('/');
+          const fallback = await caches.match(withBase('/'));
           if (fallback) return fallback;
           return new Response('Offline - AusFinance Suite', {
             headers: { 'Content-Type': 'text/html; charset=utf-8' },

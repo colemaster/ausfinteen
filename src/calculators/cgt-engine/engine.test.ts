@@ -291,24 +291,31 @@ describe('Division 6AA Minor (Under 18) Capital Gains & Unearned Income Rules', 
     expect(res.bracketDescription).toContain('within $416');
   });
 
-  it('applies 66% shade-in rate for unearned gains between $417 and $1,307', () => {
+  it('applies 66% shade-in rate for unearned gains between $417 and $1,307 (no Medicare below $28,011)', () => {
     // $1,000 unearned income: (1000 - 416) * 0.66 = 584 * 0.66 = 385.44 base tax
-    // Medicare: 1000 * 0.02 = 20. Total = 405.44 -> 405
+    // Medicare: $0 (below $28,011 low-income threshold)
     const res = calcDivision6AATax(1000);
     expect(res.tax).toBe(385);
-    expect(res.medicareLevy).toBe(20);
-    expect(res.totalTax).toBe(405);
-    expect(res.effectiveRate).toBe(40.5);
+    expect(res.medicareLevy).toBe(0);
+    expect(res.totalTax).toBe(385);
+    expect(res.effectiveRate).toBe(38.5);
     expect(res.bracketDescription).toContain('66% shade-in');
   });
 
-  it('applies top marginal rate (45% + 2% Medicare = 47%) for unearned gains exceeding $1,307', () => {
-    // $10,000 unearned capital gain: 10000 * 0.45 = 4500 tax + 200 Medicare = 4700 total (47%)
-    const res = calcDivision6AATax(10000);
-    expect(res.tax).toBe(4500);
-    expect(res.medicareLevy).toBe(200);
-    expect(res.totalTax).toBe(4700);
-    expect(res.effectiveRate).toBe(47);
+  it('applies 45% Div 6AA tax with $0 Medicare below $28,011 and 2% Medicare above $35,013', () => {
+    // $10,000 unearned capital gain: 10000 * 0.45 = 4500 tax, $0 Medicare below $28,011
+    const res10k = calcDivision6AATax(10000);
+    expect(res10k.tax).toBe(4500);
+    expect(res10k.medicareLevy).toBe(0);
+    expect(res10k.totalTax).toBe(4500);
+    expect(res10k.effectiveRate).toBe(45);
+
+    // $40,000 unearned capital gain: above $35,013 -> 45% tax ($18,000) + 2% Medicare ($800) = $18,800 (47%)
+    const res40k = calcDivision6AATax(40000);
+    expect(res40k.tax).toBe(18000);
+    expect(res40k.medicareLevy).toBe(800);
+    expect(res40k.totalTax).toBe(18800);
+    expect(res40k.effectiveRate).toBe(47);
   });
 
   it('correctly applies Division 6AA penalty tax to gifted / trust capital gains for minors', () => {
@@ -336,13 +343,13 @@ describe('Division 6AA Minor (Under 18) Capital Gains & Unearned Income Rules', 
 
     // Gross gain = 30000 - 10100 = 19900
     // 50% discount applies under Div 115 -> Net taxable gain = 9950
-    // Net taxable gain > 1307 -> 45% base tax ($4,478) + 2% Medicare ($199) = $4,677
+    // Net taxable gain > 1307 and < $28,011 -> 45% base tax ($4,478), $0 Medicare
     expect(res.discountEligible).toBe(true);
     expect(res.grossCapitalGain).toBe(19900);
     expect(res.netTaxableCapitalGain).toBe(9950);
     expect(res.isDivision6AAApplied).toBe(true);
-    expect(res.cgtTaxPayable).toBe(4677); // ~47% of 9950
-    expect(res.marginalRateApplied).toBe(47);
+    expect(res.cgtTaxPayable).toBe(4478);
+    expect(res.marginalRateApplied).toBe(45);
   });
 
   it('distinguishes personal exertion savings (excepted income) from gifted assets for minors', () => {
@@ -528,7 +535,7 @@ describe('Entity Specific CGT Rules: Super Funds, Companies & Non-Residents', ()
     expect(res.cgtTaxPayable).toBe(15000); // 25% of 60000
   });
 
-  it('foreign tax residents are ineligible for the 50% CGT discount', () => {
+  it('foreign tax residents are ineligible for the 50% CGT discount and pay 30%+ foreign rates with 0% Medicare', () => {
     const res = calculateCGT({
       assetType: 'shares',
       purchasePrice: 50000,
@@ -553,5 +560,33 @@ describe('Entity Specific CGT Rules: Super Funds, Companies & Non-Residents', ()
 
     expect(res.discountEligible).toBe(false);
     expect(res.netTaxableCapitalGain).toBe(60000);
+    expect(res.cgtTaxPayable).toBe(18000); // 30% from $1, 0% Medicare
+    expect(res.marginalRateApplied).toBe(30);
+  });
+
+  it('carries forward capital losses generated on disposal at a loss', () => {
+    const res = calculateCGT({
+      assetType: 'shares',
+      purchasePrice: 50000,
+      salePrice: 35000,
+      ownershipMonths: 18,
+      costBaseElements: {
+        purchasePrice: 50000,
+        incidentalAcquisitionCosts: 500,
+        capitalImprovementsRenovations: 0,
+        titleAndSellingCosts: 500,
+        division43CapitalWorksClaimed: 0,
+      },
+      currentYearCapitalLosses: 0,
+      priorYearCarriedForwardLosses: 2000,
+      regularTaxableIncome: 90000,
+      isMainResidence: false,
+      wasRentedOut: false,
+      rentedMonths: 0,
+      electedSixYearExemption: false,
+    });
+
+    expect(res.grossCapitalGain).toBe(0);
+    expect(res.remainingCarriedForwardLosses).toBe(18000); // 2000 prior + (51000 - 35000) disposal loss
   });
 });

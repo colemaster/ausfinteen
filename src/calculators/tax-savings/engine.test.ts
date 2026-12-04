@@ -255,6 +255,37 @@ describe('marginalRateBrackets', () => {
       .filter(r => r.kind === 'bracket')
       .reduce((acc, r) => acc + r.tax, 0);
     expect(bracketTax).toBeCloseTo(calcIncomeTax(135000), 0);
+
+    // Exact boundary ($45,001) enters the 30% bracket with $0 off-by-$1 slice inflation
+    const exactBoundary = marginalRateBrackets(45001, false);
+    const sliceSum = exactBoundary
+      .filter(r => r.kind === 'bracket')
+      .reduce((acc, r) => acc + r.taxableAmount, 0);
+    expect(sliceSum).toBe(45001);
+    expect(exactBoundary.some(r => r.key === 'bracket-45001')).toBe(true);
+  });
+
+  it('applies LITO in calculateTaxBreakdown and taxes positive rental profit in calculateNegativeGearing', () => {
+    const low = calculateTaxBreakdown(30000, false);
+    // Income tax ($11,800 * 15% = $1,770) minus $700 LITO = $1,070
+    expect(low.incomeTax).toBe(1070);
+
+    const posGear = calculateNegativeGearing({
+      propertyValue: 500000,
+      rentalIncomeWeekly: 1000,
+      mortgageRate: 4.0,
+      lvr: 50,
+      councilRates: 2000,
+      insurance: 1000,
+      pmFeeRate: 0,
+      maintenance: 1000,
+      depreciation: 0,
+      margTax: 0.32,
+    });
+    expect(posGear.isPositivelyGeared).toBe(true);
+    expect(posGear.taxRefund).toBe(0);
+    // Net cash position is reduced by 32% tax on the $38k rental profit
+    expect(posGear.netCashPosition).toBeLessThan(posGear.rentalIncomeAnnual - posGear.mortgageInterest - 4000);
   });
 
   it('includes medicare row and a grand total', () => {

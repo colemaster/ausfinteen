@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { calcNetTax } from '../../data/tax-brackets';
 import {
   yearsToFIREFromNW,
   yearsToFIREBySavingsRate,
@@ -150,24 +151,27 @@ describe('rateToRetirementYears', () => {
 });
 
 describe('takeHomeBreakdown', () => {
-  it('no HELP debt -> zero repayment', () => {
+  it('no HELP debt -> zero repayment, FY26-27 calcNetTax applied', () => {
     const b = takeHomeBreakdown(100000, 0.32, false);
+    const expectedTax = Math.round(calcNetTax(100000));
     expect(b.helpRepayment).toBe(0);
     expect(b.superGuarantee).toBeCloseTo(12000, 0);
-    expect(b.taxEstimate).toBe(32000);
-    expect(b.netTakeHome).toBe(68000);
+    expect(b.taxEstimate).toBe(expectedTax);
+    expect(b.netTakeHome).toBe(100000 - expectedTax);
   });
 
-  it('with HELP debt -> ATO 2026-27 repayment applied', () => {
+  it('with HELP debt -> ATO 2026-27 repayment + calcNetTax applied', () => {
     const b = takeHomeBreakdown(80000, 0.32, true);
+    const expectedTax = Math.round(calcNetTax(80000));
     // 2026-27: $69,529–$129,717 band = 15% marginal -> (80000 − 69528) × 15% = 1570.80
     expect(b.helpRepayment).toBeCloseTo((80000 - 69528) * 0.15, 0);
-    expect(b.netTakeHome).toBeCloseTo(80000 - 25600 - (80000 - 69528) * 0.15, 0);
+    expect(b.taxEstimate).toBe(expectedTax);
+    expect(b.netTakeHome).toBeCloseTo(80000 - expectedTax - (80000 - 69528) * 0.15, 0);
   });
 
   it('takeHomeRate is net/gross', () => {
     const b = takeHomeBreakdown(50000, 0.16, false);
-    expect(b.takeHomeRate).toBeCloseTo(0.84, 5);
+    expect(b.takeHomeRate).toBeCloseTo(b.netTakeHome / 50000, 5);
   });
 
   it('zero income is safe', () => {

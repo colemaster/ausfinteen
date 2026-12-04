@@ -1,8 +1,9 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { runFinancialStressTest, maxSurvivableRate, applyCumulativeScenarios } from './engine';
+import { monthlyRepayment } from '@/utils/financial';
 import { CalculatorActions } from '../../components/shared/CalculatorActions';
 import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, encodePlanToHash, decodePlanFromHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
 import {
   ShieldAlert,
   Flame,
@@ -66,6 +67,8 @@ export function FinancialStressTestCalc() {
         cashSavings?: number;
         offsetBalance?: number;
         mortgageDebt?: number;
+        bufferPct?: number;
+        presetId?: string;
       }>(encoded).then(plan => {
         if (!plan) return;
         if (typeof plan.monthlyNetIncome === 'number') setMonthlyNetIncome(plan.monthlyNetIncome);
@@ -74,6 +77,8 @@ export function FinancialStressTestCalc() {
         if (typeof plan.cashSavings === 'number') setCashSavings(plan.cashSavings);
         if (typeof plan.offsetBalance === 'number') setOffsetBalance(plan.offsetBalance);
         if (typeof plan.mortgageDebt === 'number') setMortgageDebt(plan.mortgageDebt);
+        if (typeof plan.bufferPct === 'number') setBufferPct(plan.bufferPct);
+        if (typeof plan.presetId === 'string') setPresetId(plan.presetId);
       });
     }
   }, []);
@@ -111,18 +116,21 @@ export function FinancialStressTestCalc() {
 
   const preset = SCENARIO_PRESETS.find(p => p.id === presetId) ?? SCENARIO_PRESETS[0];
 
-  // Reverse stress test: max survivable rate given monthly income vs expenses
-  const reverse = useMemo(
-    () => maxSurvivableRate(
+  // Reverse stress test: max survivable rate given monthly income vs non-mortgage expenses
+  // (`essentialExpenses` already includes the current mortgage repayment, so subtract it to avoid double-counting).
+  const reverse = useMemo(() => {
+    const netLoan = Math.max(0, mortgageDebt - offsetBalance);
+    const currentRepayment = netLoan > 0 ? monthlyRepayment(netLoan, mortgageRate, 30) : 0;
+    const nonMortgageExpenses = Math.max(0, essentialExpenses + discretionaryExpenses - currentRepayment);
+    return maxSurvivableRate(
       monthlyNetIncome,
-      essentialExpenses + discretionaryExpenses,
-      Math.max(0, mortgageDebt - offsetBalance),
+      nonMortgageExpenses,
+      netLoan,
       mortgageRate,
       30,
       bufferPct,
-    ),
-    [monthlyNetIncome, essentialExpenses, discretionaryExpenses, mortgageDebt, offsetBalance, mortgageRate, bufferPct],
-  );
+    );
+  }, [monthlyNetIncome, essentialExpenses, discretionaryExpenses, mortgageDebt, offsetBalance, mortgageRate, bufferPct]);
 
   // Cumulative scenario presets applied to current cashflow
   const cumulative = useMemo(
@@ -213,12 +221,12 @@ export function FinancialStressTestCalc() {
       cashSavings,
       offsetBalance,
       mortgageDebt,
+      bufferPct,
+      presetId,
     };
-    const hash = await encodePlanToHash(state);
-    const url = `${window.location.origin}${window.location.pathname}#plan=${hash}`;
+    const url = await writePlanToUrlHash(state);
     setShareUrl(url);
     setShowShareModal(true);
-    navigator.clipboard.writeText(url);
     toast.success('Shareable link copied to clipboard!');
   };
 

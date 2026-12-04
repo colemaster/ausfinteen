@@ -161,6 +161,9 @@ export function PropertyResearch() {
     setDealbreakers(Object.fromEntries(
       CRITERIA.filter(c => c.type === 'dealbreaker').map(c => [c.id, true])
     ));
+    setAddress('');
+    setWeights({ suburb: 1, intrasuburb: 1, property: 1 });
+    setYieldInputs({ medianPrice: 650000, weeklyRent: 500, holdingCosts: 2500, mgmtFee: 7, vacancy: 3 });
   };
 
   return (

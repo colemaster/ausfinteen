@@ -32,7 +32,20 @@ describe('Superannuation Drawdown & Age Pension Engine', () => {
       otherFortnightlyIncome: 0,
     });
     expect(res.eligibleForAgePension).toBe(true);
-    expect(res.fortnightlyAgePension).toBeCloseTo(1200.90, 1);
+    expect(res.fortnightlyAgePension).toBeCloseTo(1237.70, 1);
+  });
+
+  it('calculates full combined Age Pension for couple homeowner with modest assets', () => {
+    const res = calculateAgePension({
+      age: 68,
+      relationshipStatus: 'couple',
+      isHomeowner: true,
+      financialAssets: 200000,
+      otherAssessableAssets: 0,
+      otherFortnightlyIncome: 0,
+    });
+    expect(res.eligibleForAgePension).toBe(true);
+    expect(res.fortnightlyAgePension).toBeCloseTo(1866.00, 1);
   });
 
   it('applies asset test taper rate when assets exceed lower threshold', () => {
@@ -40,13 +53,30 @@ describe('Superannuation Drawdown & Age Pension Engine', () => {
       age: 70,
       relationshipStatus: 'single',
       isHomeowner: true,
-      financialAssets: 450000, // $136k over $314k threshold -> reduction of 136 * $3 = $408/fn
+      financialAssets: 450000, // over $321.5k threshold -> tapered below max
       otherAssessableAssets: 0,
       otherFortnightlyIncome: 0,
     });
     expect(res.eligibleForAgePension).toBe(true);
-    expect(res.fortnightlyAgePension).toBeLessThan(1200.90);
+    expect(res.fortnightlyAgePension).toBeLessThan(1237.70);
     expect(res.fortnightlyAgePension).toBeGreaterThan(700);
+  });
+
+  it('projects through age 100 by default for early retirees (age 60)', () => {
+    const sim = simulateRetirementPlan({
+      currentAge: 55,
+      retirementAge: 60,
+      superBalanceAtRetirement: 2000000,
+      desiredAnnualIncome: 70000,
+      expectedAnnualReturn: 0.07,
+      inflationRate: 0.025,
+      relationshipStatus: 'single',
+      isHomeowner: true,
+      otherAssessableAssets: 0,
+    });
+    expect(sim.schedule[sim.schedule.length - 1].age).toBeGreaterThanOrEqual(100);
+    expect(sim.bequestValueAtAge95).toBeGreaterThan(0);
+    expect(sim.isFullySustainableTo100).toBe(true);
   });
 
   it('exempts younger spouse accumulation super from Centrelink means test', () => {

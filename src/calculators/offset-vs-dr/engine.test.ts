@@ -40,7 +40,14 @@ describe('runOffset', () => {
     const result = runOffset(500000, 6, 30, 100000);
     const lastRow = result.yearly[result.yearly.length - 1];
     // netWealth = offsetAmt - balance; when balance→0 netWealth ≈ offsetAmt
+    expect(result.yearly.length).toBe(30);
     expect(lastRow.netWealth).toBeGreaterThan(90000);
+  });
+
+  it('handles offset >= loan cleanly without truncating yearly rows', () => {
+    const result = runOffset(500000, 6, 30, 600000);
+    expect(result.totalInterest).toBe(0);
+    expect(result.yearly.length).toBe(30);
   });
 });
 

@@ -115,7 +115,7 @@ export function SuperSalarySacrifice({ grossSalary, onGrossSalaryChange }: Props
     return [
       '--- Super Salary Sacrifice Summary ---',
       `Gross Salary: ${formatCurrency(grossSalary)} | Super Balance: ${formatCurrency(currentSuper)}`,
-      `Employer SG (12%): ${formatCurrency(result.employerSG)} | Salary Sacrificed: ${formatCurrency(result.actualSacrifice)}`,
+      `Employer SG (${sgRate}%): ${formatCurrency(result.employerSG)} | Salary Sacrificed: ${formatCurrency(result.actualSacrifice)}`,
       `Net Tax Saving This Year: ${formatCurrency(result.taxSaving)} (vs taking as salary)`,
       `Tax Paid in Super (15%): ${formatCurrency(result.taxInSuper)}`,
       `Projected Super at Age ${retirementAge}: ${formatCurrency(result.projectedSuperAtRetirement)} (${result.yearsToRetirement} years compounding at ${superReturn}%)`,
@@ -162,7 +162,7 @@ export function SuperSalarySacrifice({ grossSalary, onGrossSalaryChange }: Props
             setActivePreset(undefined);
           }}
           min={0}
-          max={30000}
+          max={Math.max(SUPER_RULES.concessionalCap, result.maxAdditionalAvailable)}
           step={500}
           prefix="$"
         />

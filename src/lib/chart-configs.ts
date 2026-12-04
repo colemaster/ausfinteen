@@ -4,9 +4,11 @@ import type { ChartConfig } from "@/components/ui/chart";
 export const offsetVsDRConfig = {
   offset: { label: "Offset Strategy", color: "var(--chart-1)" },
   debtRecycling: { label: "Debt Recycling", color: "var(--chart-2)" },
+  dr: { label: "Debt Recycling", color: "var(--chart-2)" },
   difference: { label: "Difference", color: "var(--chart-4)" },
   offsetNW: { label: "Offset Net Wealth", color: "var(--chart-1)" },
   drNW: { label: "Debt Recycling Net Wealth", color: "var(--chart-2)" },
+  extraRepayment: { label: "Extra Repayment", color: "var(--chart-4)" },
   advantage: { label: "DR Advantage", color: "var(--chart-4)" },
 } satisfies ChartConfig;
 

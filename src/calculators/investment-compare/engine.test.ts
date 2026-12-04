@@ -141,6 +141,14 @@ describe('cgtAdjustedFinalValue', () => {
     const after = cgtAdjustedFinalValue(10000, 50000, 100000, 0.32);
     expect(after).toBe(92000);
   });
+
+  it('defers marginal growth tax until disposal with 50% CGT discount when deferCgt is true', () => {
+    const deferred = runScenario({ ...baseParams, deferCgt: true }, 10);
+    const monthlyTaxed = runScenario({ ...baseParams, deferCgt: false }, 10);
+    expect(deferred.finalBalance).toBeGreaterThan(monthlyTaxed.finalBalance);
+    expect(deferred.afterTaxFinalBalance).toBeLessThan(deferred.finalBalance);
+    expect(deferred.afterTaxFinalBalance).toBeGreaterThan(monthlyTaxed.finalBalance);
+  });
 });
 
 describe('Growth Benchmarks (Cash 4.5% vs Balanced 6.5% vs High-Growth ETF 9.0%)', () => {

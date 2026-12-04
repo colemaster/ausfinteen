@@ -108,9 +108,8 @@ export const QLD_STAMP_DUTY: StampDutyTable = {
 };
 
 // ─── Western Australia ────────────────────────────────────────────────────────
-// RevenueWA: First Home Owner Rate of Duty (FHOR):
-// Full exemption up to $450k, concessional rate ($15.01 per $100 over $450k) up to $600k.
-// (Note: Expanded from 7 May 2026 to $600k exemption / $800k concession statewide).
+// RevenueWA: First Home Owner Rate of Duty (FHOR) (effective 7 May 2026):
+// Full exemption up to $600k, concessional phase-out up to $800k.
 // FHOG $10,000 for new homes up to $750k. Foreign buyer duty surcharge 7%.
 export const WA_STAMP_DUTY: StampDutyTable = {
   stateName: 'Western Australia',
@@ -122,8 +121,8 @@ export const WA_STAMP_DUTY: StampDutyTable = {
     { min: 725000,  max: Infinity, rate: 0.0515, base: 28453 },
   ],
   firstHomeBuyer: {
-    fullExemptionThreshold: 450000,   // First home owner rate exemption up to $450k
-    concessionTopThreshold: 600000,   // Concessional rate up to $600k ($15.01 per $100 over $450k)
+    fullExemptionThreshold: 600000,   // First home owner rate exemption up to $600k (7 May 2026+)
+    concessionTopThreshold: 800000,   // Concessional phase-out up to $800k
     grantAmount: 10000,
     grantPriceCapNew: 750000,
     vacantLandExemption: 300000,
@@ -353,7 +352,7 @@ export function calculateStampDuty(
       concessionApplied = true;
       concessionSaving = fullDuty * 0.5;
     }
-    // 4. Standard full exemption: VIC <= $600k, NSW <= $800k, QLD <= $700k (established), WA <= $450k, ACT all
+    // 4. Standard full exemption: VIC <= $600k, NSW <= $800k, QLD <= $700k (established), WA <= $600k, ACT all
     else if (price <= fhb.fullExemptionThreshold) {
       dutyPayable = 0;
       concessionApplied = true;
@@ -362,8 +361,10 @@ export function calculateStampDuty(
     // 5. Sliding scale / concessional phase-outs:
     else if (fhb.concessionTopThreshold && price <= fhb.concessionTopThreshold) {
       if (state === 'WA') {
-        // WA statutory concessional formula: $15.01 per $100 over $450,000
-        dutyPayable = (price - fhb.fullExemptionThreshold) * 0.1501;
+        // WA FHOR phase-out (7 May 2026+): linear taper from $0 at $600k to full duty at $800k
+        const dutyAtTop = calcDutyFromTable(fhb.concessionTopThreshold, table.general, state);
+        const phaseOutRate = dutyAtTop / (fhb.concessionTopThreshold - fhb.fullExemptionThreshold);
+        dutyPayable = Math.min(fullDuty, (price - fhb.fullExemptionThreshold) * phaseOutRate);
         concessionApplied = true;
         concessionSaving = Math.max(0, fullDuty - dutyPayable);
       } else if (state === 'QLD') {

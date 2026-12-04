@@ -13,9 +13,9 @@ const cardVariants = cva(
         elevated:
           'border-border/80 bg-card shadow-[0_10px_30px_-12px_rgba(0,0,0,0.15)] hover:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.2)]',
         depth:
-          'bg-card border-border/80 shadow-[0_4px_20px_-4px_color-mix(in_oklab,_var(--foreground)_8%_transparent)] card-specular soft-inset-shadow',
+          'bg-card border-border/80 shadow-[0_4px_20px_-4px_color-mix(in_oklab,_var(--foreground)_8%,_transparent)] card-specular soft-inset-shadow',
         glow:
-          'bg-card border-border/80 shadow-[0_8px_32px_-12px_color-mix(in_oklab,_var(--primary)_20%_transparent)]',
+          'bg-card border-border/80 shadow-[0_8px_32px_-12px_color-mix(in_oklab,_var(--primary)_20%,_transparent)]',
       },
     },
     defaultVariants: {
@@ -27,13 +27,9 @@ const cardVariants = cva(
 export interface CardProps
   extends React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof cardVariants> {
-  /** Add hover lift + shadow micro-interaction (no cursor change). */
   hover?: boolean;
-  /** Add clickable micro-interactions: lift, shadow, active scale. */
   interactive?: boolean;
-  /** Add a lit-from-above specular edge + inner shadow for physical depth. */
   depth?: boolean;
-  /** Add a primary-tinted outer glow shadow. */
   glow?: boolean;
 }
 

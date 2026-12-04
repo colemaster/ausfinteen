@@ -72,6 +72,14 @@ describe('getJuniorRatePct', () => {
     expect(getJuniorRatePct(17, 'cinema').pct).toBe(0.55);
     expect(getJuniorRatePct(18, 'cinema').pct).toBe(0.65);
   });
+
+  it('applies 100% adult rate for 18-20yo with >6 months tenure under [2026] FWCFB 75', () => {
+    expect(getJuniorRatePct(18, 'retail', { tenureOver6Months: true }).pct).toBe(1.00);
+    expect(getJuniorRatePct(19, 'fast_food', { tenureOver6Months: true }).pct).toBe(1.00);
+    expect(getJuniorRatePct(20, 'pharmacy', { tenureOver6Months: true }).pct).toBe(1.00);
+    // Under-18 remains on junior scale even with >6 months tenure
+    expect(getJuniorRatePct(17, 'retail', { tenureOver6Months: true }).pct).toBe(0.60);
+  });
 });
 
 describe('netPayWithAllowances', () => {

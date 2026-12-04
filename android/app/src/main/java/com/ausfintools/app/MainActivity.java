@@ -4,27 +4,33 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
-import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -39,24 +45,31 @@ import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * MainActivity for AusTeen Money / AusFinTools (v7.13.0).
+ * MainActivity for AusTeen Money / AusFinTools (v7.14.0).
  *
  * Hosts the complete offline Astro 7 + React 19 application bundle inside a
  * hardware-accelerated Chromium WebView served via a virtual HTTPS origin
  * (https://appassets.androidplatform.net) with native bridges for:
+ *  - Android 15/16 Edge-to-Edge WindowInsets & dynamic light/dark system bars
  *  - PDF / Print export via Android PrintManager (window.print())
+ *  - CSV download bridge via MediaStore Downloads (AndroidBridge.downloadCsv)
  *  - Native Android Share Sheet (navigator.share & AndroidBridge.shareContent)
  *  - Native Clipboard copy & External statutory link routing (ATO, Fair Work, QLD Gov, TransLink)
  *  - Android Home-Screen App Shortcuts & Deep Links (ausfintools:// & https://ausfintools.com)
- *  - Predictive Back & Hardware Back navigation
+ *  - Dynamic Predictive Back & Hardware Back navigation
  */
 public class MainActivity extends Activity {
 
@@ -65,9 +78,11 @@ public class MainActivity extends Activity {
     private static final String BASE_URL = "https://" + VIRTUAL_HOST + "/";
     private static final String ASSET_ROOT = "public";
 
+    private FrameLayout rootLayout;
     private WebView webView;
     private ProgressBar progressBar;
     private OnBackInvokedCallback backInvokedCallback;
+    private boolean backCallbackRegistered = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -76,9 +91,9 @@ public class MainActivity extends Activity {
 
         configureSystemBars();
 
-        // Root container with WebView + thin top loading indicator
-        FrameLayout rootLayout = new FrameLayout(this);
+        rootLayout = new FrameLayout(this);
         rootLayout.setBackgroundColor(Color.parseColor("#090D16"));
+        attachWindowInsetsListener(rootLayout);
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#090D16"));
@@ -99,6 +114,7 @@ public class MainActivity extends Activity {
         ));
         rootLayout.addView(progressBar, progressParams);
         setContentView(rootLayout);
+        rootLayout.requestApplyInsets();
 
         configureWebSettings(webView.getSettings());
 
@@ -107,7 +123,7 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new NativeWebChromeClient());
         webView.setDownloadListener(new NativeDownloadListener());
 
-        registerBackNavigation();
+        initBackInvokedCallback();
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
@@ -115,6 +131,7 @@ public class MainActivity extends Activity {
             String initialUrl = resolveIntentUrl(getIntent());
             webView.loadUrl(initialUrl);
         }
+        updateBackCallbackState();
     }
 
     @Override
@@ -129,11 +146,76 @@ public class MainActivity extends Activity {
 
     private void configureSystemBars() {
         Window window = getWindow();
-        if (window != null) {
+        if (window == null) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false);
+        } else {
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            window.setStatusBarColor(Color.parseColor("#090D16"));
-            window.setNavigationBarColor(Color.parseColor("#090D16"));
         }
+        applySystemBarAppearance(true);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applySystemBarAppearance(boolean isDark) {
+        int bgColor = Color.parseColor(isDark ? "#090D16" : "#F8FAFC");
+        if (rootLayout != null) {
+            rootLayout.setBackgroundColor(bgColor);
+        }
+        if (webView != null) {
+            webView.setBackgroundColor(bgColor);
+        }
+
+        Window window = getWindow();
+        if (window == null) return;
+
+        if (Build.VERSION.SDK_INT < 35) {
+            window.setStatusBarColor(bgColor);
+            window.setNavigationBarColor(bgColor);
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(isDark ? 0 : mask, mask);
+            }
+        } else {
+            View decor = window.getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                lightFlags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            if (isDark) {
+                flags &= ~lightFlags;
+            } else {
+                flags |= lightFlags;
+            }
+            decor.setSystemUiVisibility(flags);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void attachWindowInsetsListener(View target) {
+        target.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                );
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                return WindowInsets.CONSUMED;
+            }
+            v.setPadding(
+                    insets.getSystemWindowInsetLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),
+                    insets.getSystemWindowInsetBottom()
+            );
+            return insets.consumeSystemWindowInsets();
+        });
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -143,31 +225,45 @@ public class MainActivity extends Activity {
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
-        settings.setBuiltInZoomControls(false);
+        settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
-        settings.setSupportZoom(false);
+        settings.setSupportZoom(true);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " AusFinToolsAndroid/7.12.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " AusFinToolsAndroid/" + BuildConfig.VERSION_NAME);
     }
 
-    private void registerBackNavigation() {
+    private void initBackInvokedCallback() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             backInvokedCallback = () -> {
                 if (webView != null && webView.canGoBack()) {
                     webView.goBack();
                 } else {
-                    finish();
+                    updateBackCallbackState();
                 }
             };
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+        }
+    }
+
+    private void updateBackCallbackState() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || backInvokedCallback == null) {
+            return;
+        }
+        boolean canGoBack = webView != null && webView.canGoBack();
+        OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
+        if (canGoBack && !backCallbackRegistered) {
+            dispatcher.registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT,
                     backInvokedCallback
             );
+            backCallbackRegistered = true;
+        } else if (!canGoBack && backCallbackRegistered) {
+            dispatcher.unregisterOnBackInvokedCallback(backInvokedCallback);
+            backCallbackRegistered = false;
         }
     }
 
@@ -191,7 +287,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Converts deep-link or home-screen shortcut intents into our virtual HTTPS origin URL.
+     * Converts deep-link or home-screen shortcut intents into our virtual HTTPS origin URL,
+     * preserving query parameters and #plan= state fragments.
      */
     private String resolveIntentUrl(Intent intent) {
         if (intent == null || intent.getData() == null) {
@@ -199,22 +296,32 @@ public class MainActivity extends Activity {
         }
         Uri data = intent.getData();
         String scheme = data.getScheme();
+        String host = data.getHost();
         String path = data.getPath();
         String query = data.getEncodedQuery();
+        String fragment = data.getEncodedFragment();
+
+        String tail = (query != null ? "?" + query : "")
+                + (fragment != null ? "#" + fragment : "");
 
         if ("ausfintools".equalsIgnoreCase(scheme)) {
-            // e.g. ausfintools://open/brisbane-qld?tab=firstjob
-            String cleanPath = (path != null && !path.isEmpty()) ? path : "/";
+            // Supports both ausfintools://open/brisbane-qld?tab=firstjob and ausfintools://cgt-engine/#plan=...
+            String cleanPath;
+            if (host != null && !host.isEmpty() && !"open".equalsIgnoreCase(host)) {
+                cleanPath = "/" + host + (path != null ? path : "");
+            } else {
+                cleanPath = (path != null && !path.isEmpty()) ? path : "/";
+            }
             if (!cleanPath.startsWith("/")) {
                 cleanPath = "/" + cleanPath;
             }
-            return "https://" + VIRTUAL_HOST + cleanPath + (query != null ? "?" + query : "");
+            return "https://" + VIRTUAL_HOST + cleanPath + tail;
         }
 
-        if ("https".equalsIgnoreCase(scheme) && data.getHost() != null
-                && data.getHost().endsWith(CANONICAL_HOST)) {
+        if ("https".equalsIgnoreCase(scheme) && host != null
+                && (host.equalsIgnoreCase(CANONICAL_HOST) || host.equalsIgnoreCase("www." + CANONICAL_HOST))) {
             String cleanPath = (path != null && !path.isEmpty()) ? path : "/";
-            return "https://" + VIRTUAL_HOST + cleanPath + (query != null ? "?" + query : "");
+            return "https://" + VIRTUAL_HOST + cleanPath + tail;
         }
 
         return BASE_URL;
@@ -288,8 +395,7 @@ public class MainActivity extends Activity {
                 return false;
             }
 
-            // Open external government / bank / university links (ATO, Fair Work, QLD Gov, TransLink, etc.),
-            // mailto:, and tel: links in the user's native Android browser or handler app.
+            // Open allowed external government / bank / university links, mailto:, and tel: externally.
             openExternalUri(uri);
             return true;
         }
@@ -301,6 +407,13 @@ public class MainActivity extends Activity {
                 progressBar.setProgress(15);
                 progressBar.setVisibility(View.VISIBLE);
             }
+            updateBackCallbackState();
+        }
+
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            super.doUpdateVisitedHistory(view, url, isReload);
+            updateBackCallbackState();
         }
 
         @Override
@@ -309,6 +422,7 @@ public class MainActivity extends Activity {
             if (progressBar != null) {
                 progressBar.setVisibility(View.GONE);
             }
+            updateBackCallbackState();
             injectNativeEnhancements(view);
         }
 
@@ -316,26 +430,41 @@ public class MainActivity extends Activity {
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             super.onReceivedError(view, request, error);
             if (request != null && request.isForMainFrame()) {
-                view.loadUrl(BASE_URL);
+                String failedUrl = request.getUrl() != null ? request.getUrl().toString() : "";
+                if (!BASE_URL.equals(failedUrl)) {
+                    view.loadUrl(BASE_URL);
+                }
             }
         }
     }
 
     /**
      * Injects native bridges into the web context so window.print() invokes Android's
-     * native PrintManager (Save as PDF) and navigator.share() falls back to Android's
-     * native Share Sheet chooser.
+     * native PrintManager (Save as PDF), navigator.share() routes via Android's Share Sheet
+     * with canonical links, and documentElement dark/light mode changes update system bars.
      */
     private void injectNativeEnhancements(WebView view) {
         String js = "(function(){"
+                + "var syncTheme=function(){"
+                + "  var root=document.documentElement;"
+                + "  var isDark=root.classList.contains('dark')||root.getAttribute('data-theme')==='dark';"
+                + "  if(window.AndroidBridge&&window.AndroidBridge.setSystemBarTheme){"
+                + "    window.AndroidBridge.setSystemBarTheme(isDark);"
+                + "  }"
+                + "};"
+                + "syncTheme();"
                 + "if(window.__ausfinAndroidInjected)return;"
                 + "window.__ausfinAndroidInjected=true;"
+                + "try{"
+                + "  new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme']});"
+                + "  document.addEventListener('astro:after-swap',syncTheme);"
+                + "}catch(e){}"
                 + "window.print=function(){"
                 + "  if(window.AndroidBridge&&window.AndroidBridge.printPage){"
                 + "    window.AndroidBridge.printPage(document.title||'AusTeen Money');"
                 + "  }"
                 + "};"
-                + "if(!navigator.share&&window.AndroidBridge){"
+                + "if(window.AndroidBridge&&window.AndroidBridge.shareContent){"
                 + "  navigator.share=function(data){"
                 + "    return new Promise(function(resolve){"
                 + "      var t=(data&&data.title)||document.title||'AusTeen Money';"
@@ -355,6 +484,18 @@ public class MainActivity extends Activity {
         String cleanPath = rawPath;
         while (cleanPath.startsWith("/")) {
             cleanPath = cleanPath.substring(1);
+        }
+
+        // Prevent path traversal against bundled assets
+        if (cleanPath.contains("..")) {
+            return createResponse(
+                    "text/plain",
+                    "UTF-8",
+                    403,
+                    "Forbidden",
+                    new ByteArrayInputStream("Forbidden".getBytes(StandardCharsets.UTF_8)),
+                    false
+            );
         }
 
         // Candidate asset paths in priority order:
@@ -389,18 +530,13 @@ public class MainActivity extends Activity {
             }
         }
 
-        // If an HTML navigation route was not found, serve 404.html or index.html
+        // If an HTML navigation route was not found, serve 404.html with 404 status
         if (!hasFileExtension(cleanPath) || cleanPath.endsWith(".html")) {
             try {
                 InputStream fallback = assets.open(ASSET_ROOT + "/404.html");
-                return createResponse("text/html", "UTF-8", 200, "OK", fallback, false);
+                return createResponse("text/html", "UTF-8", 404, "Not Found", fallback, false);
             } catch (IOException ignored) {
-                try {
-                    InputStream indexFallback = assets.open(ASSET_ROOT + "/index.html");
-                    return createResponse("text/html", "UTF-8", 200, "OK", indexFallback, false);
-                } catch (IOException ignored2) {
-                    // Fall through
-                }
+                // Fall through
             }
         }
 
@@ -425,7 +561,7 @@ public class MainActivity extends Activity {
         Map<String, String> headers = new HashMap<>();
         headers.put("Access-Control-Allow-Origin", "*");
         headers.put("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-        if (immutableCache) {
+        if (statusCode == 200 && immutableCache) {
             headers.put("Cache-Control", "public, max-age=31536000, immutable");
         } else {
             headers.put("Cache-Control", "no-cache");
@@ -456,6 +592,8 @@ public class MainActivity extends Activity {
         if (lower.endsWith(".css")) return "text/css";
         if (lower.endsWith(".json") || lower.endsWith(".webmanifest")) return "application/json";
         if (lower.endsWith(".svg")) return "image/svg+xml";
+        if (lower.endsWith(".wasm")) return "application/wasm";
+        if (lower.endsWith(".csv")) return "text/csv";
         if (lower.endsWith(".woff2")) return "font/woff2";
         if (lower.endsWith(".woff")) return "font/woff";
         if (lower.endsWith(".ttf")) return "font/ttf";
@@ -470,14 +608,74 @@ public class MainActivity extends Activity {
     }
 
     private void openExternalUri(Uri uri) {
+        if (uri == null || uri.getScheme() == null) return;
+        String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+        if (!"https".equals(scheme) && !"http".equals(scheme)
+                && !"mailto".equals(scheme) && !"tel".equals(scheme)) {
+            Toast.makeText(this, "Blocked unsupported URI scheme", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             intent.addCategory(Intent.CATEGORY_BROWSABLE);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(this, "Could not open external link: " + uri.toString(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Could not open external link", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void saveCsvContent(String rawFilename, String csvContent) {
+        String sanitized = (rawFilename == null || rawFilename.trim().isEmpty())
+                ? "ausfintools-export.csv"
+                : rawFilename.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!sanitized.toLowerCase(Locale.ROOT).endsWith(".csv")) {
+            sanitized = sanitized + ".csv";
+        }
+        byte[] bytes = (csvContent != null ? csvContent : "").getBytes(StandardCharsets.UTF_8);
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentResolver resolver = getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, sanitized);
+                values.put(MediaStore.Downloads.MIME_TYPE, "text/csv");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri itemUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (itemUri != null) {
+                    try (OutputStream out = resolver.openOutputStream(itemUri)) {
+                        if (out != null) {
+                            out.write(bytes);
+                            out.flush();
+                        }
+                    }
+                    Toast.makeText(this, "Saved " + sanitized + " to Downloads", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            } else {
+                File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir != null && (dir.exists() || dir.mkdirs())) {
+                    File target = new File(dir, sanitized);
+                    try (FileOutputStream out = new FileOutputStream(target)) {
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    Toast.makeText(this, "Saved " + sanitized, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+            // Fall through to share sheet if MediaStore write fails
+        }
+
+        // Fallback: open share sheet with CSV text
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.setType("text/csv");
+        sendIntent.putExtra(Intent.EXTRA_SUBJECT, sanitized);
+        sendIntent.putExtra(Intent.EXTRA_TEXT, csvContent != null ? csvContent : "");
+        Intent chooser = Intent.createChooser(sendIntent, "Export " + sanitized);
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(chooser);
     }
 
     private class NativeWebChromeClient extends WebChromeClient {
@@ -502,8 +700,25 @@ public class MainActivity extends Activity {
     private class NativeDownloadListener implements DownloadListener {
         @Override
         public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-            if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+            if (url == null) return;
+            if (url.startsWith("http://") || url.startsWith("https://")) {
                 openExternalUri(Uri.parse(url));
+            } else if (url.startsWith("data:")) {
+                int commaIdx = url.indexOf(',');
+                if (commaIdx > 0) {
+                    String meta = url.substring(5, commaIdx);
+                    String payload = url.substring(commaIdx + 1);
+                    try {
+                        String decoded = meta.contains(";base64")
+                                ? new String(Base64.getDecoder().decode(payload), StandardCharsets.UTF_8)
+                                : URLDecoder.decode(payload, StandardCharsets.UTF_8.name());
+                        saveCsvContent("ausfintools-export.csv", decoded);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Unable to decode export data", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            } else if (url.startsWith("blob:")) {
+                Toast.makeText(MainActivity.this, "Use the CSV Export button to save spreadsheets on Android", Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -516,6 +731,11 @@ public class MainActivity extends Activity {
 
         AndroidWebBridge(Context context) {
             this.context = context;
+        }
+
+        @JavascriptInterface
+        public void setSystemBarTheme(final boolean isDark) {
+            runOnUiThread(() -> applySystemBarAppearance(isDark));
         }
 
         @JavascriptInterface
@@ -534,6 +754,11 @@ public class MainActivity extends Activity {
                     Toast.makeText(context, "Unable to launch PDF / Print service", Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void downloadCsv(final String filename, final String csvContent) {
+            runOnUiThread(() -> saveCsvContent(filename, csvContent));
         }
 
         @JavascriptInterface
@@ -591,7 +816,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "7.12.0";
+            return BuildConfig.VERSION_NAME;
         }
     }
 
@@ -626,10 +851,18 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && backInvokedCallback != null
+                && backCallbackRegistered) {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
+            backCallbackRegistered = false;
         }
         if (webView != null) {
+            webView.stopLoading();
+            webView.removeJavascriptInterface("AndroidBridge");
+            if (rootLayout != null) {
+                rootLayout.removeView(webView);
+            }
             webView.destroy();
             webView = null;
         }

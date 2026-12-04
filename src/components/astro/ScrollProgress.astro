@@ -62,9 +62,12 @@ const {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    #scroll-progress-bar {
+    :root:not([data-motion='full']) #scroll-progress-bar {
       display: none;
     }
+  }
+  :root[data-motion='reduce'] #scroll-progress-bar {
+    display: none;
   }
 </style>
 
@@ -75,7 +78,9 @@ const {
 
     function initScrollProgress() {
       const bar = document.getElementById('scroll-progress-bar');
-      if (!bar || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const motionReduced = document.documentElement.hasAttribute('data-motion-reduce')
+        || (document.documentElement.dataset.motion !== 'full' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (!bar || motionReduced) return;
       let ticking = false;
       function update() {
         const doc = document.documentElement;

@@ -7,7 +7,7 @@ import { Assumptions } from '../../components/shared/Assumptions';
 import { Disclaimer } from '../../components/shared/Disclaimer';
 import { AboutCalc } from '../../components/shared/AboutCalc';
 import { QuickPresetBar, type ScenarioPreset } from '../../components/ui/QuickPresetBar';
-import { runAllScenarios, SCENARIO_COLORS, applyCrashToSeries, feeDrag, cgtAdjustedFinalValue, type ScenarioParams, type TaxTreatment } from './engine';
+import { runScenario, runAllScenarios, SCENARIO_COLORS, applyCrashToSeries, feeDrag, type ScenarioParams, type TaxTreatment } from './engine';
 import { formatCurrency, formatCompact, formatPct } from '../../utils/formatters';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
@@ -105,8 +105,11 @@ export function InvestmentCompare() {
     }
     if (preset.values.years) {
       setYears(preset.values.years);
+      setCrashYear(c => Math.min(c, Math.max(1, preset.values!.years!)));
     }
   }, []);
+
+  const effectiveCrashYear = Math.min(crashYear, Math.max(1, years));
 
   const sharedMarginalRate = portfolio.margTax > 0 ? portfolio.margTax : margTaxOverride;
 
@@ -144,38 +147,52 @@ export function InvestmentCompare() {
     const maxLen = Math.max(...results.map(r => r.yearly.length));
     return Array.from({ length: maxLen }, (_, i) => {
       const row: Record<string, string | number> = { year: `Yr ${i + 1}` };
-      results.forEach(r => {
-        row[r.label] = r.yearly[i]?.balance ?? 0;
+      results.forEach((r, idx) => {
+        row[`scenario${idx}`] = r.yearly[i]?.balance ?? 0;
         if (showStressTest) {
           const crashed = applyCrashToSeries(
             r.yearly.map(y => y.balance),
-            crashYear,
+            effectiveCrashYear,
             crashPct,
           );
-          row[`${r.label} (crash)`] = crashed[i] ?? 0;
+          row[`scenario${idx}_crash`] = crashed[i] ?? 0;
         }
       });
       return row;
     });
-  }, [results, years, showStressTest, crashYear, crashPct]);
+  }, [results, years, showStressTest, effectiveCrashYear, crashPct]);
+
+  const mainChartConfig = useMemo(() => {
+    const base = buildInvestmentCompareConfig(results.map(r => ({ name: r.label })));
+    if (!showStressTest) return base;
+    const withCrash = { ...base };
+    results.forEach((r, idx) => {
+      withCrash[`scenario${idx}_crash`] = {
+        label: `${r.label} (crash)`,
+        color: base[`scenario${idx}`]?.color ?? 'var(--chart-1)',
+      };
+    });
+    return withCrash;
+  }, [results, showStressTest]);
 
   // Crash impact per scenario (final-year balance with the crash applied)
   const crashImpact = useMemo(
-    () => results.map(r => {
+    () => results.map((r, idx) => {
       const crashedSeries = applyCrashToSeries(
         r.yearly.map(y => y.balance),
-        crashYear,
+        effectiveCrashYear,
         crashPct,
       );
       const crashedFinal = crashedSeries[crashedSeries.length - 1] ?? 0;
       return {
+        key: `${idx}-${r.label}`,
         label: r.label,
         normalFinal: r.finalBalance,
         crashedFinal,
         loss: r.finalBalance - crashedFinal,
       };
     }),
-    [results, crashYear, crashPct],
+    [results, effectiveCrashYear, crashPct],
   );
 
   // MER fee drag panel (standalone baseline portfolio)
@@ -183,10 +200,17 @@ export function InvestmentCompare() {
     () => feeDrag(50000, 1000, scenarios[0]?.annualReturn ?? 8, 0.1, 1.0, years),
     [scenarios, years],
   );
+  const feeDragConfig = useMemo(
+    () => ({
+      lowFee: { label: '0.10% MER', color: 'var(--chart-2)' },
+      highFee: { label: '1.00% MER', color: 'var(--chart-5)' },
+    }),
+    [],
+  );
   const feeDragData = Array.from({ length: years }, (_, i) => ({
     year: `Yr ${i + 1}`,
-    '0.10% MER': feeDragResult.lowFeeSeries[i] ?? 0,
-    '1.00% MER': feeDragResult.highFeeSeries[i] ?? 0,
+    lowFee: feeDragResult.lowFeeSeries[i] ?? 0,
+    highFee: feeDragResult.highFeeSeries[i] ?? 0,
   }));
 
 
@@ -238,14 +262,26 @@ export function InvestmentCompare() {
 
       {/* Shared settings */}
       <div className="grid grid-cols-2 gap-4 bg-[var(--background)] border border-[var(--border)] rounded-xl p-4">
-        <SliderControl label="Time Horizon" value={years} onChange={v => setYears(Math.round(v))} min={1} max={40} step={1} suffix=" yrs" />
+        <SliderControl
+          label="Time Horizon"
+          value={years}
+          onChange={v => {
+            const nextYears = Math.round(v);
+            setYears(nextYears);
+            setCrashYear(c => Math.min(c, Math.max(1, nextYears)));
+          }}
+          min={1}
+          max={40}
+          step={1}
+          suffix=" yrs"
+        />
         {portfolio.margTax > 0
           ? <PortfolioField label="Marginal Tax Rate (shared)" value={sharedMarginalRate} suffix="%" />
           : <SliderControl label="Marginal Tax Rate (shared)" value={margTaxOverride} onChange={setMargTaxOverride} min={0} max={49} step={1} suffix="%" />
         }
         {showStressTest && (
           <>
-            <SliderControl label="Crash Year" value={crashYear} onChange={v => setCrashYear(Math.round(v))} min={1} max={Math.max(2, years)} step={1} suffix="" />
+            <SliderControl label="Crash Year" value={effectiveCrashYear} onChange={v => setCrashYear(Math.round(v))} min={1} max={Math.max(1, years)} step={1} suffix="" />
             <SliderControl label="Crash Severity" value={crashPct} onChange={setCrashPct} min={5} max={60} step={5} suffix="%" />
           </>
         )}
@@ -318,10 +354,10 @@ export function InvestmentCompare() {
               onChange={e => setShowStressTest(e.target.checked)}
               className="w-4 h-4 accent-[var(--primary)] rounded-sm cursor-pointer"
             />
-            Stress test: -{crashPct}% crash in Yr {crashYear}
+            Stress test: -{crashPct}% crash in Yr {effectiveCrashYear}
           </label>
         </div>
-        <ChartContainer config={buildInvestmentCompareConfig(results.map(r => ({ name: r.label })))} className="h-[350px] w-full">
+        <ChartContainer config={mainChartConfig} className="h-[350px] w-full">
           <LineChart data={chartData} margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="year" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} interval={Math.max(0, Math.floor(years / 6) - 1)} />
@@ -329,17 +365,17 @@ export function InvestmentCompare() {
             <ChartTooltip content={<ChartTooltipContent />} />
             <ChartLegend content={<ChartLegendContent />} />
             {results.map((r, idx) => (
-              <Line key={r.label} type="monotone" dataKey={r.label} stroke={`var(--color-scenario${idx})`} strokeWidth={2.5} dot={false} animationDuration={1200} animationEasing="ease-in-out" />
+              <Line key={`s-${idx}`} type="monotone" dataKey={`scenario${idx}`} name={r.label} stroke={`var(--color-scenario${idx})`} strokeWidth={2.5} dot={false} animationDuration={1200} animationEasing="ease-in-out" />
             ))}
             {showStressTest && results.map((r, idx) => (
-              <Line key={`${r.label}-crash`} type="monotone" dataKey={`${r.label} (crash)`} stroke={`var(--color-scenario${idx})`} strokeWidth={1.5} strokeDasharray="5 4" dot={false} opacity={0.7} animationDuration={1200} animationEasing="ease-in-out" />
+              <Line key={`s-crash-${idx}`} type="monotone" dataKey={`scenario${idx}_crash`} name={`${r.label} (crash)`} stroke={`var(--color-scenario${idx})`} strokeWidth={1.5} strokeDasharray="5 4" dot={false} opacity={0.7} animationDuration={1200} animationEasing="ease-in-out" />
             ))}
           </LineChart>
         </ChartContainer>
         {showStressTest && (
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {crashImpact.map(c => (
-              <div key={c.label} className="rounded-xl border border-[var(--border)] px-4 py-3 text-xs">
+              <div key={c.key} className="rounded-xl border border-[var(--border)] px-4 py-3 text-xs">
                 <div className="font-semibold text-[var(--foreground)] mb-1">{c.label}</div>
                 <div className="flex justify-between text-[var(--muted-foreground)]">
                   <span>Final (normal)</span>
@@ -367,27 +403,27 @@ export function InvestmentCompare() {
           <span className="font-mono font-semibold text-[var(--danger)]">{formatCurrency(feeDragResult.finalLoss)}</span>{' '}
           ({formatPct(feeDragResult.lostPct)} of the low-fee final balance).
         </p>
-        <ChartContainer config={buildInvestmentCompareConfig([{ name: '0.10% MER' }, { name: '1.00% MER' }])} className="h-[280px] w-full">
+        <ChartContainer config={feeDragConfig} className="h-[280px] w-full">
           <LineChart data={feeDragData} margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="year" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} interval={Math.max(0, Math.floor(years / 6) - 1)} />
             <YAxis tickLine={false} axisLine={false} tickFormatter={v => formatCompact(typeof v === 'number' ? v : 0)} tick={{ fontSize: 10 }} />
             <ChartTooltip content={<ChartTooltipContent />} />
             <ChartLegend content={<ChartLegendContent />} />
-            <Line type="monotone" dataKey="0.10% MER" stroke="var(--chart-2)" strokeWidth={2.5} dot={false} animationDuration={1200} animationEasing="ease-in-out" />
-            <Line type="monotone" dataKey="1.00% MER" stroke="var(--chart-5)" strokeWidth={2.5} dot={false} strokeDasharray="6 3" animationDuration={1200} animationEasing="ease-in-out" />
+            <Line type="monotone" dataKey="lowFee" stroke="var(--color-lowFee)" strokeWidth={2.5} dot={false} animationDuration={1200} animationEasing="ease-in-out" />
+            <Line type="monotone" dataKey="highFee" stroke="var(--color-highFee)" strokeWidth={2.5} dot={false} strokeDasharray="6 3" animationDuration={1200} animationEasing="ease-in-out" />
           </LineChart>
         </ChartContainer>
       </div>
 
       {/* Summary stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {results.map(r => (
+        {results.map((r, i) => (
           <StatCard
-            key={r.label}
+            key={`${i}-${r.label}`}
             label={r.label}
             value={formatCompact(r.finalBalance)}
-            color={(['blue', 'green', 'amber', 'purple'] as const)[results.indexOf(r)]}
+            color={(['blue', 'green', 'amber', 'purple'] as const)[i % 4]}
             subtext={`Fees: ${formatCurrency(r.totalFeesPaid)}`}
           />
         ))}
@@ -419,14 +455,14 @@ export function InvestmentCompare() {
           </thead>
           <tbody>
             {results.map((r, i) => {
-              const afterCgt = cgtAdjustedFinalValue(
-                syncedScenarios[i].initial,
-                r.totalContributions,
-                r.finalBalance,
-                sharedMarginalRate / 100,
-              );
+              const s = syncedScenarios[i];
+              const isCashSavings = s.mer === 0 || s.label.toLowerCase().includes('saving');
+              const afterCgt =
+                s.taxTreatment === 'marginal' && !isCashSavings
+                  ? runScenario({ ...s, deferCgt: true }, years, i).afterTaxFinalBalance
+                  : r.finalBalance;
               return (
-                <tr key={r.label} className="border-b border-slate-100 last:border-0">
+                <tr key={`${i}-${r.label}`} className="border-b border-slate-100 last:border-0">
                   <td className="px-4 py-2 font-semibold" style={{ color: SCENARIO_COLORS[i] }}>{r.label}</td>
                   <td className="px-4 py-2 text-right text-[var(--muted-foreground)]">{TAX_LABELS[syncedScenarios[i].taxTreatment]}</td>
                   <td className="px-4 py-2 text-right font-mono font-semibold text-[var(--foreground)]">{formatCurrency(r.finalBalance)}</td>

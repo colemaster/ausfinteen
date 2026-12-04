@@ -122,9 +122,16 @@ describe('superComparison', () => {
     const { growthRate, yearsTo60 } = SUPER_COMPARISON_ASSUMPTIONS;
     const r = growthRate / 12;
     const n = yearsTo60 * 12;
-    const factor = 12 * ((Math.pow(1 + r, n) - 1) / r);
-    expect(res.futureValueSuper).toBe(Math.round(factor * 1000 * 0.85));
-    expect(res.futureValueOutside).toBe(Math.round(factor * 1000 * 0.68));
+    const monthlyFactor = (Math.pow(1 + r, n) - 1) / r;
+    expect(res.futureValueSuper).toBe(Math.round(monthlyFactor * (1000 / 12) * 0.85));
+    expect(res.futureValueOutside).toBe(Math.round(monthlyFactor * (1000 / 12) * 0.68));
+  });
+
+  it('applies Division 293 extra 15% tax to perDollarSuper when threshold is exceeded', () => {
+    const res = superComparison(300000, 0.47);
+    expect(res.division293Applies).toBe(true);
+    expect(res.superTaxRate).toBeCloseTo(0.30, 5);
+    expect(res.perDollarSuper).toBeCloseTo(0.70, 5);
   });
 
   it('supports custom horizons (e.g. 45 years from age 15 to 60)', () => {

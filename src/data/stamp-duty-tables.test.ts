@@ -172,27 +172,26 @@ describe('Stamp Duty Tables & Calculations — All 8 States and Territories (202
   });
 
   describe('4. Western Australia (WA)', () => {
-    it('FHB receives full exemption up to $450,000 under FHOR', () => {
-      const res = calculateStampDuty(420000, 'WA', true);
+    it('FHB receives full exemption up to $600,000 under May 2026 FHOR expansion', () => {
+      const res = calculateStampDuty(580000, 'WA', true);
       expect(res.dutyPayable).toBe(0);
       expect(res.concessionApplied).toBe(true);
     });
 
-    it('FHB receives concessional rate ($15.01 per $100 over $450k) up to $600,000', () => {
-      // At $500,000: (500,000 - 450,000) * 0.1501 = 50,000 * 0.1501 = $7,505
-      const res = calculateStampDuty(500000, 'WA', true);
-      expect(res.dutyPayable).toBe(7505);
+    it('FHB receives concessional phase-out between $600,000 and $800,000', () => {
+      // Midpoint $700,000 pays half of the $800,000 full duty (32,316 / 2 = $16,158)
+      const res = calculateStampDuty(700000, 'WA', true);
+      expect(res.dutyPayable).toBe(16158);
       expect(res.concessionApplied).toBe(true);
-      expect(res.concessionSaving).toBe(res.fullDuty - 7505);
+      expect(res.concessionSaving).toBe(res.fullDuty - 16158);
 
-      // At $600,000: (600,000 - 450,000) * 0.1501 = 150,000 * 0.1501 = $22,515 (matches full duty)
-      const res600k = calculateStampDuty(600000, 'WA', true);
-      expect(res600k.dutyPayable).toBe(22515);
-      expect(res600k.dutyPayable).toBe(res600k.fullDuty);
+      // At $800,000 phases out completely to match full general duty
+      const res800k = calculateStampDuty(800000, 'WA', true);
+      expect(res800k.dutyPayable).toBe(res800k.fullDuty);
     });
 
-    it('FHB > $600,000 pays standard general duty', () => {
-      const res = calculateStampDuty(650000, 'WA', true);
+    it('FHB > $800,000 pays standard general duty', () => {
+      const res = calculateStampDuty(850000, 'WA', true);
       expect(res.dutyPayable).toBe(res.fullDuty);
       expect(res.concessionApplied).toBe(false);
     });

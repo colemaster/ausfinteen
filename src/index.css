@@ -456,36 +456,34 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-motion='full']) {
     --motion-instant: 0.01ms;
     --motion-fast: 0.01ms;
     --motion-base: 0.01ms;
     --motion-medium: 0.01ms;
     --motion-slow: 0.01ms;
     --motion-slower: 0.01ms;
-  }
-  .calc-section-reveal,
-  .stagger-children > * {
-    animation: none !important;
-  }
-  ::view-transition-old(root),
-  ::view-transition-new(root),
-  ::view-transition-old(hero),
-  ::view-transition-new(hero) {
-    animation: none !important;
-  }
-  .aura-orb-1,
-  .aura-orb-2,
-  .float-slow,
-  .float-art,
-  .animate-ticker,
-  .animate-text-shimmer,
-  .animate-border-beam,
-  .skeleton-shimmer {
-    animation: none !important;
-  }
-  html {
     scroll-behavior: auto !important;
+  }
+  :root:not([data-motion='full']) .calc-section-reveal,
+  :root:not([data-motion='full']) .stagger-children > * {
+    animation: none !important;
+  }
+  :root:not([data-motion='full']) ::view-transition-old(root),
+  :root:not([data-motion='full']) ::view-transition-new(root),
+  :root:not([data-motion='full']) ::view-transition-old(hero),
+  :root:not([data-motion='full']) ::view-transition-new(hero) {
+    animation: none !important;
+  }
+  :root:not([data-motion='full']) .aura-orb-1,
+  :root:not([data-motion='full']) .aura-orb-2,
+  :root:not([data-motion='full']) .float-slow,
+  :root:not([data-motion='full']) .float-art,
+  :root:not([data-motion='full']) .animate-ticker,
+  :root:not([data-motion='full']) .animate-text-shimmer,
+  :root:not([data-motion='full']) .animate-border-beam,
+  :root:not([data-motion='full']) .skeleton-shimmer {
+    animation: none !important;
   }
 }
 
@@ -1128,30 +1126,30 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-pop-in,
-  .animate-fade-in,
-  .animate-rise-in,
-  .animate-scale-in,
-  .animate-slide-down-in,
-  .sparkline-path,
-  .sparkline-area,
-  .svg-draw,
-  .svg-fade,
-  .svg-dot,
-  .bar-fill,
-  .mesh-aura::before,
-  .mesh-aura::after {
+  :root:not([data-motion='full']) .animate-pop-in,
+  :root:not([data-motion='full']) .animate-fade-in,
+  :root:not([data-motion='full']) .animate-rise-in,
+  :root:not([data-motion='full']) .animate-scale-in,
+  :root:not([data-motion='full']) .animate-slide-down-in,
+  :root:not([data-motion='full']) .sparkline-path,
+  :root:not([data-motion='full']) .sparkline-area,
+  :root:not([data-motion='full']) .svg-draw,
+  :root:not([data-motion='full']) .svg-fade,
+  :root:not([data-motion='full']) .svg-dot,
+  :root:not([data-motion='full']) .bar-fill,
+  :root:not([data-motion='full']) .mesh-aura::before,
+  :root:not([data-motion='full']) .mesh-aura::after {
     animation: none !important;
   }
-  .sparkline-path { stroke-dashoffset: 0; }
-  .svg-draw { stroke-dashoffset: 0; }
-  .sheen::after { display: none; }
-  .reveal-up,
-  .reveal-scale,
-  .reveal-left,
-  .reveal-line,
-  .reveal-stagger > * { animation: none !important; }
-  .flip-3d { transition: none !important; }
+  :root:not([data-motion='full']) .sparkline-path { stroke-dashoffset: 0; }
+  :root:not([data-motion='full']) .svg-draw { stroke-dashoffset: 0; }
+  :root:not([data-motion='full']) .sheen::after { display: none; }
+  :root:not([data-motion='full']) .reveal-up,
+  :root:not([data-motion='full']) .reveal-scale,
+  :root:not([data-motion='full']) .reveal-left,
+  :root:not([data-motion='full']) .reveal-line,
+  :root:not([data-motion='full']) .reveal-stagger > * { animation: none !important; }
+  :root:not([data-motion='full']) .flip-3d { transition: none !important; }
 }
 :root[data-motion='reduce'] .animate-pop-in,
 :root[data-motion='reduce'] .animate-fade-in,
@@ -1199,12 +1197,21 @@ p {
 .tilt-depth {
   transform: translateZ(20px);
 }
-@media (hover: none), (prefers-reduced-motion: reduce) {
+@media (hover: none) {
   .tilt-card {
     transform: none;
     will-change: auto;
   }
   .tilt-depth {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .tilt-card {
+    transform: none;
+    will-change: auto;
+  }
+  :root:not([data-motion='full']) .tilt-depth {
     transform: none;
   }
 }
@@ -1221,8 +1228,13 @@ p {
     background-color var(--motion-fast) var(--ease-out),
     border-color var(--motion-fast) var(--ease-out);
 }
-@media (hover: none), (prefers-reduced-motion: reduce) {
+@media (hover: none) {
   .magnetic-button {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .magnetic-button {
     transform: none;
   }
 }
@@ -1267,7 +1279,7 @@ p {
   transition: stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .celebration-arc { transition: none; }
+  :root:not([data-motion='full']) .celebration-arc { transition: none; }
 }
 :root[data-motion='reduce'] .celebration-arc { transition: none; }
 
@@ -1411,7 +1423,7 @@ dialog[open] {
   z-index: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .gradient-border { animation: none !important; }
+  :root:not([data-motion='full']) .gradient-border { animation: none !important; }
 }
 :root[data-motion='reduce'] .gradient-border { animation: none !important; }
 
@@ -1442,8 +1454,9 @@ dialog[open] {
   animation: grain 8s steps(4, end) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .noise-grain { animation: none !important; }
+  :root:not([data-motion='full']) .noise-grain { animation: none !important; }
 }
+:root[data-motion='reduce'] .noise-grain { animation: none !important; }
 
 /* --- Graphics: ink blots (organic decorative shapes) -----------------------
    SVG-free CSS blobs used behind hero copy and section headings. */
@@ -1473,7 +1486,7 @@ dialog[open] {
 .dark .ink-blot-amber { background: oklch(var(--accent-l) var(--accent-c) 70 / 0.08); }
 .dark .ink-blot-cyan { background: oklch(0.7 0.15 195 / 0.08); }
 @media (prefers-reduced-motion: reduce) {
-  .ink-blot { animation: none !important; }
+  :root:not([data-motion='full']) .ink-blot { animation: none !important; }
 }
 :root[data-motion='reduce'] .ink-blot { animation: none !important; }
 
@@ -1524,7 +1537,9 @@ dialog[open] {
   animation: mesh-glow-a 28s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mesh-glow-sm, .mesh-glow-md, .mesh-glow-lg { animation: none !important; }
+  :root:not([data-motion='full']) .mesh-glow-sm,
+  :root:not([data-motion='full']) .mesh-glow-md,
+  :root:not([data-motion='full']) .mesh-glow-lg { animation: none !important; }
 }
 :root[data-motion='reduce'] .mesh-glow-sm,
 :root[data-motion='reduce'] .mesh-glow-md,
@@ -1573,11 +1588,16 @@ dialog[open] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-breath, .animate-float-up, .animate-pulse-soft,
-  .animate-entrance-up, .scroll-entrance-up { animation: none !important; }
-  .animate-breath, .animate-float-up { transform: none !important; opacity: 1 !important; }
-  .animate-pulse-soft { opacity: 1 !important; }
-  .animate-entrance-up, .scroll-entrance-up { opacity: 1 !important; transform: none !important; }
+  :root:not([data-motion='full']) .animate-breath,
+  :root:not([data-motion='full']) .animate-float-up,
+  :root:not([data-motion='full']) .animate-pulse-soft,
+  :root:not([data-motion='full']) .animate-entrance-up,
+  :root:not([data-motion='full']) .scroll-entrance-up { animation: none !important; }
+  :root:not([data-motion='full']) .animate-breath,
+  :root:not([data-motion='full']) .animate-float-up { transform: none !important; opacity: 1 !important; }
+  :root:not([data-motion='full']) .animate-pulse-soft { opacity: 1 !important; }
+  :root:not([data-motion='full']) .animate-entrance-up,
+  :root:not([data-motion='full']) .scroll-entrance-up { opacity: 1 !important; transform: none !important; }
 }
 :root[data-motion='reduce'] .animate-breath,
 :root[data-motion='reduce'] .animate-float-up,
@@ -1600,7 +1620,7 @@ dialog[open] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stagger-fade > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+  :root:not([data-motion='full']) .stagger-fade > * { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
 :root[data-motion='reduce'] .stagger-fade > * { animation: none !important; opacity: 1 !important; transform: none !important; }
 
@@ -1625,8 +1645,9 @@ dialog[open] {
   animation: scan-line 10s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .scan-line { animation: none !important; opacity: 0 !important; }
+  :root:not([data-motion='full']) .scan-line { animation: none !important; opacity: 0 !important; }
 }
+:root[data-motion='reduce'] .scan-line { animation: none !important; opacity: 0 !important; }
 
 /* --- Graphics: drifting light sheet -----------------------------------------
    A huge, heavily blurred diagonal band of accent light that sweeps the page
@@ -1655,7 +1676,7 @@ dialog[open] {
   will-change: transform, opacity;
 }
 @media (prefers-reduced-motion: reduce) {
-  .light-sheet { animation: none !important; }
+  :root:not([data-motion='full']) .light-sheet { animation: none !important; }
 }
 :root[data-motion='reduce'] .light-sheet { animation: none !important; }
 
@@ -1695,7 +1716,7 @@ dialog[open] {
   animation: sparkle 2.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sparkle-dot { animation: none !important; }
+  :root:not([data-motion='full']) .sparkle-dot { animation: none !important; }
 }
 :root[data-motion='reduce'] .sparkle-dot { animation: none !important; }
 
@@ -2059,25 +2080,25 @@ dialog[open] {
 
 /* Reduced-motion: every new loop stops, and transforms return to base pose. */
 @media (prefers-reduced-motion: reduce) {
-  .shine-sweep::after,
-  .conic-aurora,
-  .orbit-ring,
-  .animate-float-art,
-  .animate-float-art-alt,
-  .animate-twinkle,
-  .animate-twinkle-delayed,
-  .animate-gradient-pan,
-  .animate-spin-slow,
-  .animate-glow-breathe {
+  :root:not([data-motion='full']) .shine-sweep::after,
+  :root:not([data-motion='full']) .conic-aurora,
+  :root:not([data-motion='full']) .orbit-ring,
+  :root:not([data-motion='full']) .animate-float-art,
+  :root:not([data-motion='full']) .animate-float-art-alt,
+  :root:not([data-motion='full']) .animate-twinkle,
+  :root:not([data-motion='full']) .animate-twinkle-delayed,
+  :root:not([data-motion='full']) .animate-gradient-pan,
+  :root:not([data-motion='full']) .animate-spin-slow,
+  :root:not([data-motion='full']) .animate-glow-breathe {
     animation: none !important;
   }
-  .animate-float-art,
-  .animate-float-art-alt,
-  .orbit-ring,
-  .sticker-badge {
+  :root:not([data-motion='full']) .animate-float-art,
+  :root:not([data-motion='full']) .animate-float-art-alt,
+  :root:not([data-motion='full']) .orbit-ring,
+  :root:not([data-motion='full']) .sticker-badge {
     transform: none !important;
   }
-  .conic-aurora { opacity: 0.22; }
+  :root:not([data-motion='full']) .conic-aurora { opacity: 0.22; }
 }
 :root[data-motion='reduce'] .shine-sweep::after,
 :root[data-motion='reduce'] .conic-aurora,

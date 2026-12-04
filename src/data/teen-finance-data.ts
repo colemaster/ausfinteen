@@ -265,7 +265,7 @@ export const WORKPLACE_ALLOWANCES = {
 export const TEEN_CAR_COST_DEFAULTS = {
   averagePurchasePrice: 5000,
   ppsrCheckFee: 2.00,                      // Official PPSR register check at ppsr.gov.au
-  qldTransferFee: 33.10,                   // TMR vehicle title transfer fee
+  qldTransferFee: 33.65,                   // TMR vehicle title transfer fee (2026-27)
   qldStampDutyPer100: 3.00,                // 1-4 cyl/hybrid/EV ($3 per $100 dutiable value)
   regoAnnual: 450.00,                      // QLD 4-cyl: rego + traffic improvement fee (~$450/yr)
   ctpGreenSlipAnnual: 400.00,              // QLD CTP Class 1 scheme average (~$400/yr, total rego + CTP ~$850/yr)

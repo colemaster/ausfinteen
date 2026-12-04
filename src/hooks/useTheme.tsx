@@ -27,18 +27,17 @@ export { ACCENT_OPTIONS };
  * Navbar island also mutates. Logic lives in the core so the two cannot drift.
  */
 export function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
 
   useEffect(() => {
     try {
-      const isDark = theme === 'dark';
-      document.documentElement.classList.toggle('dark', isDark);
-      localStorage.setItem('theme', theme);
+      document.documentElement.classList.toggle('dark', theme === 'dark');
     } catch {}
   }, [theme]);
 
   const toggle = useCallback(() => {
-    setTheme(coreToggleTheme());
+    const next = coreToggleTheme();
+    setThemeState(next);
   }, []);
 
   return [theme, toggle];

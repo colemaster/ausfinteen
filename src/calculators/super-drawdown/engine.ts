@@ -91,22 +91,22 @@ export interface PercentileFanPoint {
   p90: number;
 }
 
-// ─── Centrelink Age Pension Constants ─────────────────────────────────────────
+// ─── Centrelink Age Pension Constants (20 September 2026 statutory rates) ─────
 export const AGE_PENSION_CONSTANTS = {
   qualifyingAge: 67,
-  maxSingleFortnightly: 1200.90,       // incl. Energy & Pension supplement
-  maxCoupleCombinedFortnightly: 1810.40,
-  singleFreeIncomeFortnightly: 212,
-  coupleFreeIncomeFortnightly: 372,
-  deemingThresholdSingle: 62600,
-  deemingThresholdCouple: 103800,
-  deemingRateTier1: 0.0125, // 1.25%
-  deemingRateTier2: 0.0325, // 3.25%
+  maxSingleFortnightly: 1237.70,       // incl. Energy & Pension supplement (20 Sep 2026)
+  maxCoupleCombinedFortnightly: 1866.00,
+  singleFreeIncomeFortnightly: 218,
+  coupleFreeIncomeFortnightly: 380,
+  deemingThresholdSingle: 64200,
+  deemingThresholdCouple: 106200,
+  deemingRateTier1: 0.0175, // 1.75% (from 20 Sep 2026)
+  deemingRateTier2: 0.0375, // 3.75% (from 20 Sep 2026)
   assetsThresholds: {
-    singleHomeowner: { lower: 314000, upper: 704500 },
-    coupleHomeowner: { lower: 470000, upper: 1057000 },
-    singleNonHomeowner: { lower: 566000, upper: 956500 },
-    coupleNonHomeowner: { lower: 722000, upper: 1309000 },
+    singleHomeowner: { lower: 321500, upper: 714500 },
+    coupleHomeowner: { lower: 481500, upper: 1074000 },
+    singleNonHomeowner: { lower: 579500, upper: 972500 },
+    coupleNonHomeowner: { lower: 739500, upper: 1332000 },
   },
   assetsTaperRateFortnightly: 3.0, // $3.00 reduction per $1,000 assets over lower threshold
   incomeTaperRate: 0.50,          // 50c reduction per $1 income over free area
@@ -143,7 +143,7 @@ export function calculateAgePension(inputs: AgePensionInputs): AgePensionResult 
   const isSingle = relationshipStatus === 'single';
   const maxFortnightly = isSingle
     ? AGE_PENSION_CONSTANTS.maxSingleFortnightly
-    : (AGE_PENSION_CONSTANTS.maxCoupleCombinedFortnightly / 2);
+    : AGE_PENSION_CONSTANTS.maxCoupleCombinedFortnightly;
   const maxAnnual = maxFortnightly * 26;
 
   // Assessable assets calculation (younger spouse super in accumulation is 100% exempt!)
@@ -238,7 +238,7 @@ export function simulateRetirementPlan(params: RetirementPlanParams): Retirement
     relationshipStatus,
     isHomeowner,
     otherAssessableAssets,
-    projectionYears = 35,
+    projectionYears = Math.max(35, 100 - retirementAge + 1),
     lumpSumWithdrawal = 0,
   } = params;
 
@@ -315,6 +315,8 @@ export function simulateRetirementPlan(params: RetirementPlanParams): Retirement
   }
 
   const bequestValue = schedule.find(s => s.age === 95)?.endingBalance ?? 0;
+  const reaches100 = schedule.some(s => s.age >= 100);
+  const isFullySustainableTo100 = exhaustionAge === null && reaches100;
 
   return {
     sustainableYears,
@@ -322,7 +324,7 @@ export function simulateRetirementPlan(params: RetirementPlanParams): Retirement
     lifetimeAgePensionReceived: Math.round(lifetimePension),
     totalDrawdownPaid: Math.round(totalDrawdowns),
     bequestValueAtAge95: Math.round(bequestValue),
-    isFullySustainableTo100: exhaustionAge === null,
+    isFullySustainableTo100,
     lumpSumWithdrawn: Math.round(lumpSum),
     maxProjectedBalance: Math.round(maxProjectedBalance),
     schedule,
@@ -430,7 +432,7 @@ export function simulateDrawdownSequence(
     retirementAge,
     desiredAnnualIncome,
     inflationRate,
-    projectionYears = 35,
+    projectionYears = Math.max(35, 100 - retirementAge + 1),
     lumpSumWithdrawal = 0,
   } = params;
 

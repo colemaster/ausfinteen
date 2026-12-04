@@ -82,7 +82,8 @@ export function superComparison(
   yearsTo60: number = SUPER_COMPARISON_ASSUMPTIONS.yearsTo60,
   growthRate: number = SUPER_COMPARISON_ASSUMPTIONS.growthRate
 ): SuperVsOutsideResult {
-  const superTaxRate = SUPER_RULES.taxRateInSuper;
+  const division293Applies = income + income * employerRate > SUPER_RULES.division293Threshold;
+  const superTaxRate = SUPER_RULES.taxRateInSuper + (division293Applies ? SUPER_RULES.division293Rate : 0);
   const outsideTaxRate = Math.min(Math.max(personalRate, 0), 0.47);
   const perDollarSuper = 1 - superTaxRate;
   const perDollarOutside = 1 - outsideTaxRate;
@@ -91,11 +92,11 @@ export function superComparison(
   const safeGrowth = Math.max(growthRate, 0);
   const r = safeGrowth / 12;
   const n = safeYears * 12;
-  // FV factor: end-of-year contributions, monthly compounding, over `yearsTo60`.
-  const fvFactor = r > 0 ? 12 * ((Math.pow(1 + r, n) - 1) / r) : 12 * n;
+  // Monthly deposit is `income / 12`, so monthly FV factor is ((1+r)^n - 1) / r.
+  const monthlyFvFactor = r > 0 ? (Math.pow(1 + r, n) - 1) / r : n;
 
-  const futureValueSuper = fvFactor * income * perDollarSuper;
-  const futureValueOutside = fvFactor * income * perDollarOutside;
+  const futureValueSuper = monthlyFvFactor * (income / 12) * perDollarSuper;
+  const futureValueOutside = monthlyFvFactor * (income / 12) * perDollarOutside;
 
   return {
     superTaxRate,
@@ -109,7 +110,7 @@ export function superComparison(
     futureValueSuper: Math.round(futureValueSuper),
     futureValueOutside: Math.round(futureValueOutside),
     superAdvantage: Math.round(futureValueSuper - futureValueOutside),
-    division293Applies: income + income * employerRate > SUPER_RULES.division293Threshold,
+    division293Applies,
   };
 }
 

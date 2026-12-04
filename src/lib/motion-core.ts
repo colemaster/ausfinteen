@@ -1,19 +1,9 @@
 /**
  * Framework-free motion preference.
  *
- * Motion has to be resolved from two independent inputs: the OS
- * `prefers-reduced-motion` setting, and the in-app tri-state override. Neither
- * covers the other — a user who explicitly picks "full motion" while the OS says
- * "reduce" should get what they asked for, and a user who picks "reduce" while the
- * OS says "full motion" should not have to fight their own operating system.
- *
- * The resolved answer is written to a single attribute, `data-motion`, on `<html>`.
- * `src/index.css` keys every animation and the `--motion-*` duration tokens off
- * that one attribute, so there is exactly one source of truth and no component has
- * to consult the media query itself.
- *
- * This is deliberately free of React so the static Astro components (Navbar,
- * GlobalKeyboardShortcuts) and the React islands can all share it.
+ * Resolves the OS `prefers-reduced-motion` setting against the in-app tri-state
+ * override (`system` | `full` | `reduce`), writing `data-motion` and
+ * `data-motion-reduce` onto `<html>`.
  */
 
 export type MotionPreference = 'system' | 'full' | 'reduce';
@@ -26,10 +16,10 @@ function isPreference(value: unknown): value is MotionPreference {
 }
 
 export function readStoredPreference(): MotionPreference {
-  // Guard on `window`: on Node 25+ even `typeof localStorage` invokes a global
-  // accessor that emits an ExperimentalWarning during SSR/prerender.
   if (typeof window === 'undefined') return 'system';
   try {
+    const urlMotion = new URLSearchParams(window.location.search).get('motion');
+    if (isPreference(urlMotion)) return urlMotion;
     const raw = window.localStorage.getItem(KEY);
     return isPreference(raw) ? raw : 'system';
   } catch {
@@ -42,20 +32,12 @@ export function systemPrefersReduced(): boolean {
   return window.matchMedia(QUERY).matches;
 }
 
-/** Resolve the stored override against the OS setting. */
 export function resolveReducedMotion(preference: MotionPreference): boolean {
   if (preference === 'reduce') return true;
   if (preference === 'full') return false;
   return systemPrefersReduced();
 }
 
-/**
- * Write the resolved preference onto `<html>`.
- *
- * `data-motion` records the *choice* (system | full | reduce) so the UI can show
- * which option is active; `data-motion-reduce` records the *resolved* answer so
- * CSS can branch on it without duplicating the media query.
- */
 export function applyMotionPreference(preference: MotionPreference): boolean {
   if (typeof document === 'undefined') return false;
   const reduced = resolveReducedMotion(preference);
@@ -71,38 +53,41 @@ export function setMotionPreference(preference: MotionPreference): boolean {
     try {
       if (preference === 'system') window.localStorage.removeItem(KEY);
       else window.localStorage.setItem(KEY, preference);
+      const url = new URL(window.location.href);
+      if (preference === 'system') url.searchParams.delete('motion');
+      else url.searchParams.set('motion', preference);
+      window.history.replaceState(window.history.state, '', url);
     } catch {
-      // Private-mode / storage-denied: the choice simply will not persist.
+      // Private-mode / storage-denied
     }
   }
   return applyMotionPreference(preference);
 }
 
-/**
- * Apply the stored preference and keep it in sync.
- *
- * Returns a teardown function. Safe to call more than once — the media-query and
- * storage listeners are bound exactly once per page, because Astro's ClientRouter
- * re-runs component scripts on every navigation.
- */
-export function initMotionPreference(): () => void {
-  const media = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(QUERY)
-    : null;
+let teardownActive: (() => void) | null = null;
 
+export function initMotionPreference(): () => void {
+  if (typeof window === 'undefined') return () => {};
+  if (teardownActive) {
+    applyMotionPreference(readStoredPreference());
+    return teardownActive;
+  }
+
+  const media = typeof window.matchMedia === 'function' ? window.matchMedia(QUERY) : null;
   const sync = () => applyMotionPreference(readStoredPreference());
 
   sync();
 
   media?.addEventListener('change', sync);
-  // Another tab changing the setting should be reflected here.
   window.addEventListener('storage', sync);
-  // Re-apply after a ClientRouter navigation swaps the document.
   document.addEventListener('astro:page-load', sync);
 
-  return () => {
+  teardownActive = () => {
     media?.removeEventListener('change', sync);
     window.removeEventListener('storage', sync);
     document.removeEventListener('astro:page-load', sync);
+    teardownActive = null;
   };
+
+  return teardownActive;
 }

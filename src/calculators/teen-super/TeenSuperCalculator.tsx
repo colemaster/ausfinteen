@@ -16,7 +16,7 @@ import { useTeenProfile } from '@/context/TeenProfileContext';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from '@/components/charts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import { compoundGrowthWithFees, superComparison, teenMarginalRate, isUnder18SuperEligible, modelCasualSuperCompounding } from './engine';
-import { SUPER_RULES } from '@/data/super-rules';
+import { SUPER_RULES, calcListo } from '@/data/super-rules';
 import { formatCurrency } from '@/utils/formatters';
 
 // 12.0% statutory SG rate for FY2025-26 and FY2026-27 (ATO, verified 18 Oct 2026)
@@ -34,8 +34,8 @@ const TEEN_SUPER_PRESETS: ScenarioPreset<TeenSuperPreset>[] = [
     id: 'casual-compounding-45yr',
     label: '15yo Compounding ($50/wk)',
     badge: '45-Yr Miracle',
-    description: 'Age 15 casual saving ~$50/wk super, compounding over 45 years to $1.1M+ at age 60',
-    values: { hours: 16, rate: 26.0, strategy: 'indexed_high_growth', age: 15 },
+    description: 'Age 15 holiday/full-time casual (>30 hrs/wk) saving ~$50/wk super, compounding 45 years to $1.1M+ at age 60',
+    values: { hours: 31, rate: 13.9, strategy: 'indexed_high_growth', age: 15 },
   },
   {
     id: 'part-time-fastfood',
@@ -90,12 +90,15 @@ export function TeenSuperCalculator() {
   const grossWk = hourlyPay * hoursWk;
   const isEligible = isUnder18SuperEligible(age, hoursWk);
 
-  const annualSuper = isEligible ? grossWk * 52 * SUPER_SG_RATE_2026_27 : 0;
-  
+  const annualIncome = grossWk * 52;
+  const annualSuper = isEligible ? annualIncome * SUPER_SG_RATE_2026_27 : 0;
+  const listo = calcListo(annualIncome, annualSuper);
+  const netAnnualSuper = annualSuper * (1 - SUPER_RULES.taxRateInSuper) + listo.entitlement;
+
   // Compound super growth (current age to preservation age 60, e.g. 45 years for age 15)
   const returnRate = fundStrategy === 'indexed_high_growth' ? 0.085 : 0.065;
   const years = Math.max(0, 60 - age);
-  const monthlyContrib = annualSuper / 12;
+  const monthlyContrib = netAnnualSuper / 12;
 
   const growthWithFees = useMemo(() => {
     return compoundGrowthWithFees(monthlyContrib, years, returnRate, merPct / 100);
@@ -124,23 +127,27 @@ export function TeenSuperCalculator() {
   }, [hoursWk, hourlyPay, grossWk, isEligible, annualSuper, fundStrategy, merPct, growthWithFees, decision]);
 
   // Build growth projection trajectory over time (after fee drag)
-  const netRate = returnRate - merPct / 100;
+  const netRate = Math.max(0, returnRate - merPct / 100);
   const trajectoryData = useMemo(() => {
     const data: { ageLabel: string; balance: number; contributions: number }[] = [];
-    let cumulativeContrib = 0;
-    for (let y = 0; y <= years; y += 5) {
+    const pushPoint = (y: number) => {
       const currentN = y * 12;
       const rNet = netRate / 12;
       const val = rNet > 0 ? monthlyContrib * ((Math.pow(1 + rNet, currentN) - 1) / rNet) : monthlyContrib * currentN;
-      cumulativeContrib = annualSuper * y;
       data.push({
         ageLabel: `Age ${age + y}`,
         balance: Math.round(val),
-        contributions: Math.round(cumulativeContrib),
+        contributions: Math.round(netAnnualSuper * y),
       });
+    };
+    for (let y = 0; y <= years; y += 5) {
+      pushPoint(y);
+    }
+    if (years % 5 !== 0) {
+      pushPoint(years);
     }
     return data;
-  }, [age, years, monthlyContrib, annualSuper, netRate]);
+  }, [age, years, monthlyContrib, netAnnualSuper, netRate]);
 
   const chartConfig = useMemo(() => {
     return {
@@ -364,7 +371,9 @@ export function TeenSuperCalculator() {
         <p className="text-[11px] text-muted-foreground">
           {decision.division293Applies
             ? `⚠️ Division 293: income + concessional contributions exceed $${SUPER_RULES.division293Threshold.toLocaleString()} — the extra 15% tax narrows super's advantage.`
-            : `With your ${Math.round(decision.outsideTaxRate * 100)}% marginal rate, salary-sacrificing into super beats outside investing on $${decision.annualContributionCompared.toLocaleString()}/yr of pre-tax pay.`}
+            : decision.superAdvantage >= 0
+            ? `With your ${Math.round(decision.outsideTaxRate * 100)}% marginal rate, salary-sacrificing into super beats outside investing on $${decision.annualContributionCompared.toLocaleString()}/yr of pre-tax pay.`
+            : `At your 0% marginal rate (under the $18,200 tax-free threshold), pre-tax salary sacrifice pays 15% super tax vs 0% outside — unless offset by the Low Income Super Tax Offset (LISTO up to $500) or an after-tax Government Co-Contribution.`}
           {' '}Remember: super is locked away until preservation age (60) — only sacrifice money you won't need before then.
         </p>
       </div>

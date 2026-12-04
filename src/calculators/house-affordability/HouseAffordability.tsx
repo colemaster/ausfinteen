@@ -244,7 +244,7 @@ export function HouseAffordability() {
       '--- House Purchasing Affordability Summary ---',
       `Property Price: ${formatCurrency(effectivePropertyPrice)} in ${params.state} (Deposit: ${formatCurrency(effectiveDeposit)})`,
       `Borrowing Capacity: ${formatCurrency(result.borrowingCapacity)} (Loan Amount: ${formatCurrency(result.loanAmount)})`,
-      `Monthly Repayment: ${formatCurrency(result.monthlyRepayment)}/mo at ${formatPct(effectiveRate)}% (${effectiveLoanTerm} yrs)`,
+      `Monthly Repayment: ${formatCurrency(result.monthlyRepayment)}/mo at ${formatPct(effectiveRate)} (${effectiveLoanTerm} yrs)`,
       `Total Upfront Cost: ${formatCurrency(result.totalUpfrontCost)} (Duty: ${formatCurrency(result.stampDuty.dutyPayable)}, LMI: ${formatCurrency(result.lmi)})`,
       `Affordability Ratio: ${formatPercent(result.affordabilityRatio)} (${result.affordableWithDeposit ? 'Affordable' : 'Exceeds borrowing capacity'})`,
       `Calculated via AusFinTools House Affordability Engine`,
@@ -401,7 +401,7 @@ export function HouseAffordability() {
         </p>
         <p className="text-xs text-[var(--muted-foreground)] mt-1">
           LVR: <span className="font-mono">{formatPct(result.lvr)}</span>
-          {' · '}Assessed at: <span className="font-mono">{formatPct(effectiveRate + 3)}%</span> (rate + 3% APRA buffer)
+          {' · '}Assessed at: <span className="font-mono">{formatPct(effectiveRate + 3)}</span> (rate + 3% APRA buffer)
         </p>
       </div>
 
@@ -594,7 +594,7 @@ export function HouseAffordability() {
               Saving {formatCurrency(params.monthlySaving)}/mo at {formatPct(params.depositReturn)} to reach {formatCurrency(effectiveDeposit)}
             </span>
             <span className="text-sm font-bold font-mono text-[var(--primary)]">
-              {depositMonths >= 600 ? '60+ yrs' : depositMonths < 12 ? `${depositMonths} mo` : `${depositMonths} mo (~${(depositMonths / 12).toFixed(1)} yr)`}
+              {depositMonths >= 600 ? '50+ yrs' : depositMonths < 12 ? `${depositMonths} mo` : `${depositMonths} mo (~${(depositMonths / 12).toFixed(1)} yr)`}
             </span>
           </div>
           {depositMonths >= 600 && (

@@ -13,6 +13,7 @@
 
 import { SUPER_RULES } from '../../data/super-rules';
 import { calcHELPRepayment } from '../../data/constants';
+import { calcNetTax } from '../../data/tax-brackets';
 
 const SWR = 0.04;
 
@@ -246,34 +247,34 @@ export interface TakeHomeBreakdown {
 }
 
 /**
- * Break down gross income into SG, income tax (marginal-rate estimate), HELP
- * repayment (when a HELP debt exists) and net take-home pay.
+ * Break down gross income into SG, income tax (FY 2026-27 ATO Stage 3 brackets + LITO + Medicare levy),
+ * HELP repayment (when a HELP debt exists) and net take-home pay.
  *
  * Assumptions:
- * - Tax is a simplified estimate at a single marginal rate (no brackets,
- *   offsets or Medicare levy).
+ * - Tax uses calcNetTax() (FY 2026-27 resident brackets + LITO + Medicare levy).
  * - HELP repayments use the 2026-27 ATO threshold table via calcHELPRepayment.
  * - SG rate from SUPER_RULES.sgRate (12%).
  *
  * @param grossIncome - Annual gross income ($)
- * @param marginalRate - Marginal tax rate as a decimal (e.g. 0.32)
+ * @param _marginalRate - Legacy parameter kept for backward compatibility (ignored)
  * @param hasHELPDebt - Whether an outstanding HELP/HECS debt exists
  */
 export function takeHomeBreakdown(
   grossIncome: number,
-  marginalRate: number,
+  _marginalRate: number,
   hasHELPDebt: boolean,
 ): TakeHomeBreakdown {
-  const superGuarantee = grossIncome * SUPER_RULES.sgRate;
-  const taxEstimate = Math.max(0, grossIncome * marginalRate);
-  const helpRepayment = hasHELPDebt ? calcHELPRepayment(grossIncome) : 0;
-  const netTakeHome = Math.max(0, grossIncome - taxEstimate - helpRepayment);
+  const safeGross = Math.max(0, grossIncome);
+  const superGuarantee = safeGross * SUPER_RULES.sgRate;
+  const taxEstimate = Math.round(calcNetTax(safeGross));
+  const helpRepayment = hasHELPDebt ? calcHELPRepayment(safeGross) : 0;
+  const netTakeHome = Math.max(0, safeGross - taxEstimate - helpRepayment);
   return {
-    grossIncome,
+    grossIncome: safeGross,
     superGuarantee,
     taxEstimate,
     helpRepayment,
     netTakeHome,
-    takeHomeRate: grossIncome > 0 ? netTakeHome / grossIncome : 0,
+    takeHomeRate: safeGross > 0 ? netTakeHome / safeGross : 0,
   };
 }

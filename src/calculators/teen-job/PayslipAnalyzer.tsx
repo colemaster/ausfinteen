@@ -27,34 +27,47 @@ const JOB_PRESETS: ScenarioPreset<JobPreset>[] = [
     id: 'fast-food-16',
     label: 'Fast Food (16yo, 15h/wk)',
     badge: 'Fast Food Award',
-    description: '16yo casual working 15 hrs/wk at Maccas or Hungry Jacks',
-    values: { age: 16, hours: 15, rate: 25.10, award: 'fast_food', penalty: 'ordinary' },
+    description: '16yo casual working 15 hrs/wk at Maccas or Hungry Jacks (2026-27 Level 1 $27.81 adult base)',
+    values: { age: 16, hours: 15, rate: JUNIOR_AWARD_RATES.fast_food.adultBaseRate, award: 'fast_food', penalty: 'ordinary' },
   },
   {
     id: 'retail-weekend-17',
     label: 'Retail Sunday (17yo, 12h/wk)',
     badge: '1.5× Penalty',
-    description: '17yo retail casual at Coles or Kmart earning Sunday penalty rates',
-    values: { age: 17, hours: 12, rate: 26.20, award: 'retail', penalty: 'sunday' },
+    description: '17yo retail casual at Coles or Kmart earning Sunday penalty rates (2026-27 Level 1 $27.81 adult base)',
+    values: { age: 17, hours: 12, rate: JUNIOR_AWARD_RATES.retail.adultBaseRate, award: 'retail', penalty: 'sunday' },
   },
   {
     id: 'pharmacy-18',
-    label: 'Adult Trainee (18yo, 25h/wk)',
-    badge: '100% Rate + Super',
-    description: '18yo working 25 hrs/wk with mandatory 12% Super Guarantee active',
-    values: { age: 18, hours: 25, rate: 26.50, award: 'pharmacy', penalty: 'ordinary' },
+    label: 'Pharmacy Assistant (18yo, 25h/wk)',
+    badge: '70% (100% >6mo) + Super',
+    description: '18yo working 25 hrs/wk with mandatory 12% Super Guarantee active (70% base, or 100% after 6mo tenure)',
+    values: { age: 18, hours: 25, rate: JUNIOR_AWARD_RATES.pharmacy.adultBaseRate, award: 'pharmacy', penalty: 'ordinary' },
   },
 ];
+
+function inferAdultBaseFromProfile(profileRate: number, age: number, award: AwardName): number {
+  const fallbackBase = JUNIOR_AWARD_RATES[award].adultBaseRate;
+  if (!Number.isFinite(profileRate) || profileRate <= 0) return fallbackBase;
+  const pct = getJuniorRatePct(age, award).pct;
+  // Profiles store effective junior casual rate (e.g. $13.90 = 40% x $27.81 x 1.25).
+  // Back-calculate adult base only when profileRate is close to an age preset; otherwise use FY26-27 base.
+  const backCalculated = Math.round((profileRate / pct) * 100) / 100;
+  return backCalculated >= 20 && backCalculated <= 45 ? backCalculated : fallbackBase;
+}
 
 export function PayslipAnalyzer() {
   const { profile, updateProfile, applyAgePreset } = useTeenProfile();
 
-  const [hourlyRate, setHourlyRate] = useState<number>(profile.hourlyRate);
-  const [hoursPerWeek, setHoursPerWeek] = useState<number>(profile.hoursPerWeek);
   const [age, setAge] = useState<number>(profile.age);
-  const [claimsThreshold, setClaimsThreshold] = useState<boolean>(profile.claimsTaxFreeThreshold);
   const [selectedAward, setSelectedAward] = useState<AwardName>('fast_food');
+  const [hourlyRate, setHourlyRate] = useState<number>(() =>
+    inferAdultBaseFromProfile(profile.hourlyRate, profile.age || 15, 'fast_food'),
+  );
+  const [hoursPerWeek, setHoursPerWeek] = useState<number>(profile.hoursPerWeek);
+  const [claimsThreshold, setClaimsThreshold] = useState<boolean>(profile.claimsTaxFreeThreshold);
   const [penaltyType, setPenaltyType] = useState<keyof typeof PENALTY_RATES>('ordinary');
+  const [tenureOver6Months, setTenureOver6Months] = useState<boolean>(false);
   const [hasMealAllowance, setHasMealAllowance] = useState<boolean>(false);
   const [hasUniformAllowance, setHasUniformAllowance] = useState<boolean>(false);
   const [activePreset, setActivePreset] = useState<string | undefined>();
@@ -66,16 +79,19 @@ export function PayslipAnalyzer() {
     if (preset.values.rate !== undefined) setHourlyRate(preset.values.rate);
     if (preset.values.award !== undefined) setSelectedAward(preset.values.award);
     if (preset.values.penalty !== undefined) setPenaltyType(preset.values.penalty);
+    setTenureOver6Months(false);
   };
 
   const handleReset = useCallback(() => {
     setActivePreset(undefined);
-    setHourlyRate(profile.hourlyRate || 25.10);
-    setHoursPerWeek(profile.hoursPerWeek || 15);
-    setAge(profile.age || 16);
-    setClaimsThreshold(true);
+    const resetAge = profile.age || 16;
+    setAge(resetAge);
     setSelectedAward('fast_food');
+    setHourlyRate(inferAdultBaseFromProfile(profile.hourlyRate, resetAge, 'fast_food'));
+    setHoursPerWeek(profile.hoursPerWeek || 15);
+    setClaimsThreshold(true);
     setPenaltyType('ordinary');
+    setTenureOver6Months(false);
     setHasMealAllowance(false);
     setHasUniformAllowance(false);
   }, [profile]);
@@ -103,9 +119,14 @@ export function PayslipAnalyzer() {
     claimsTaxFreeThreshold: claimsThreshold,
     weeklyAllowances: totalAllowances,
     penaltyMultiplier,
+    tenureOver6Months,
   });
 
-  const penaltyRows = penaltyRateBreakdown(hourlyRate * pay.juniorPct);
+  const baseJuniorHourly = hourlyRate * pay.juniorPct;
+  const penaltyRows = penaltyRateBreakdown(baseJuniorHourly);
+  const sundayPreviewRate = baseJuniorHourly * PENALTY_RATES.sunday.multiplier;
+  const supportsTenureUplift =
+    age >= 18 && age <= 20 && (selectedAward === 'fast_food' || selectedAward === 'retail' || selectedAward === 'pharmacy');
 
   const summaryText = useMemo(() => {
     return [
@@ -233,6 +254,29 @@ export function PayslipAnalyzer() {
             step={1}
             suffix=" hrs/wk"
           />
+
+          {supportsTenureUplift && (
+            <div className="p-3.5 rounded-xl bg-primary/5 border border-primary/25 space-y-1.5">
+              <div className="flex items-center justify-between text-xs gap-2">
+                <span className="font-semibold text-foreground">
+                  &gt;6 Months Tenure with Employer (FWC [2026] FWCFB 75)?
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={tenureOver6Months}
+                  onClick={() => setTenureOver6Months(v => !v)}
+                  className={`px-3 py-1 rounded-md text-xs font-bold transition-all shrink-0 ${
+                    tenureOver6Months ? 'bg-emerald-500 text-white' : 'bg-muted border border-border text-muted-foreground'
+                  }`}
+                >
+                  {tenureOver6Months ? '100% ADULT' : 'NO'}
+                </button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                From 1 December 2026, 18–20yo staff in Fast Food, Retail &amp; Pharmacy with over 6 months tenure receive 100% of the adult rate.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Right Inputs: Penalty Rates & Allowances */}
@@ -366,8 +410,8 @@ export function PayslipAnalyzer() {
           ))}
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Penalty loadings apply on top of your junior rate. A Sunday fast-food shift at your age pays{' '}
-          <span className="font-mono font-bold">${pay.effectiveHourlyRate.toFixed(2)} × 1.50 = ${(pay.effectiveHourlyRate * 1.5).toFixed(2)}/hr</span>.
+          Penalty loadings apply on top of your base junior rate. A Sunday shift ({PENALTY_RATES.sunday.multiplier.toFixed(2)}×) at your age pays{' '}
+          <span className="font-mono font-bold">${baseJuniorHourly.toFixed(2)} × {PENALTY_RATES.sunday.multiplier.toFixed(2)} = ${sundayPreviewRate.toFixed(2)}/hr</span>.
         </p>
       </div>
 

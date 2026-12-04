@@ -7,6 +7,7 @@
  */
 
 import { CGT_DISCOUNT_INDIVIDUAL } from '@/data/constants';
+import { calcMedicareLevy } from '@/data/tax-brackets';
 
 export interface FeeDragGrowthResult {
   grossReturnRate: number; // p.a. before fees (%)
@@ -423,10 +424,10 @@ export function calculateMinorDivision6AATax(
   if (safeIncome <= 416) {
     tax = 0;
   } else if (safeIncome <= 1307) {
-    tax = (safeIncome - 416) * 0.66;
+    tax = (safeIncome - 416) * 0.66 + calcMedicareLevy(safeIncome);
     isPenalty = true;
   } else {
-    tax = safeIncome * 0.47;
+    tax = safeIncome * 0.45 + calcMedicareLevy(safeIncome);
     isPenalty = true;
   }
 

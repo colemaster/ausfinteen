@@ -6,7 +6,7 @@
  * ATO PCG 2024/2 EV home charging safe harbour rate (4.2c/km), RFBA, and 3-way TCO comparison.
  */
 
-import { getCombinedMarginalRate } from '../../data/tax-brackets';
+import { calcNetTax } from '../../data/tax-brackets';
 
 export interface EVNovatedLeaseParams {
   vehiclePurchasePrice: number;   // In AUD (incl. GST)
@@ -22,6 +22,8 @@ export interface EVNovatedLeaseParams {
   customLctLimit?: number;        // Optional LCT limit override (e.g. 91661 for FY27)
   isPHEV?: boolean;               // Plug-in hybrid electric vehicle
   phevContractDateBeforeSunset?: boolean; // Whether PHEV was ordered before 1 April 2025 sunset
+  petrolLPer100km?: number;       // ICE fuel economy (default 9.5 L/100km)
+  petrolPricePerLitre?: number;   // ICE fuel price (default $2.30/L)
 }
 
 export interface EVNovatedLeaseResult {
@@ -59,12 +61,13 @@ export const EV_LEASE_CONSTANTS = {
   fuelEfficientLCTLimit2025: 91387,
   fuelEfficientLCTLimit2026: 91387,
   fuelEfficientLCTLimit2027: 91661,    // FY2026-27 ATO indexed threshold
-  fuelEfficientLCTLimit: 91387,        // FY2025-26 baseline ($91,387) / FY2026-27 ($91,661)
+  fuelEfficientLCTLimit: 91661,        // FY2026-27 default ($91,661 from 1 July 2026)
   standardVehicleLCTLimit2027: 80809,  // Non-fuel-efficient luxury car threshold
   maxGSTCredit: 6334,                  // 1/11th of $69,674 car cost depreciation cap
   carCostLimit: 69674,                 // Income tax car cost depreciation limit
-  atoSafeHarbourElectricityPerKm: 0.0420, // ATO PCG 2024/2 (4.20 cents / km for FBT years up to 31 March 2026)
-  atoSafeHarbourElectricityPerKm2026: 0.0547, // ATO PCG 2024/2 updated rate (5.47 cents / km commencing 1 April 2026)
+  atoSafeHarbourElectricityPerKm2025: 0.0420, // ATO PCG 2024/2 up to 31 March 2026
+  atoSafeHarbourElectricityPerKm: 0.0547, // ATO PCG 2024/2 active FY2026-27 rate (5.47 cents / km from 1 April 2026)
+  atoSafeHarbourElectricityPerKm2026: 0.0547, // Alias for 5.47c/km rate (from 1 April 2026)
   fbtStatutoryFormulaRate: 0.20,      // 20% statutory fraction (FBTAA s 9)
   rfbaGrossUpRateType2: 1.8868,        // Type 2 gross-up factor (FBTAA s 135R)
   phevSunsetDate: '2025-04-01',        // Electric Car Discount Act 2022 PHEV sunset cutoff
@@ -107,6 +110,8 @@ export function calculateEVNovatedLease(params: EVNovatedLeaseParams): EVNovated
     customLctLimit,
     isPHEV = false,
     phevContractDateBeforeSunset = true,
+    petrolLPer100km = 9.5,
+    petrolPricePerLitre = 2.30,
   } = params;
 
   // 1. Check FBT exemption under FBTAA s 8A (FY2026-27 LCT limit: $91,387 or indexed $91,661)
@@ -132,9 +137,11 @@ export function calculateEVNovatedLease(params: EVNovatedLeaseParams): EVNovated
     residualBalloonAmount
   );
 
-  // 5. Annual Running Costs (Electricity/Fuel, Tyres, Insurance, Rego)
+  // 5. Annual Running Costs (Electricity or Petrol Fuel, Tyres, Insurance, Rego)
   const safeHarbourRate = safeHarbourRatePerKm ?? EV_LEASE_CONSTANTS.atoSafeHarbourElectricityPerKm;
-  const chargingCost = includeHomeChargingSafeHarbour
+  const chargingCost = !isElectricVehicle
+    ? (annualKilometres / 100) * petrolLPer100km * petrolPricePerLitre
+    : includeHomeChargingSafeHarbour
     ? annualKilometres * safeHarbourRate
     : (annualKilometres / 100) * 15 * 0.28; // 15 kWh/100km at $0.28/kWh
 
@@ -146,10 +153,9 @@ export function calculateEVNovatedLease(params: EVNovatedLeaseParams): EVNovated
   const runningCostsGSTSavings = totalGrossRunningCosts / 11;
   const totalPreTaxRunningCost = totalGrossRunningCosts - runningCostsGSTSavings;
 
-  // 6. Salary Sacrifice & Tax Savings
+  // 6. Salary Sacrifice & Bracket-Aware Tax Savings
   const annualLeaseFinance = monthlyFinancePayment * 12;
   const totalAnnualPackageCost = annualLeaseFinance + totalPreTaxRunningCost;
-  const marginalRate = getCombinedMarginalRate(annualSalary);
 
   // Statutory fringe benefit value (20% statutory fraction)
   const taxableFringeBenefit = vehiclePurchasePrice * EV_LEASE_CONSTANTS.fbtStatutoryFormulaRate;
@@ -158,18 +164,22 @@ export function calculateEVNovatedLease(params: EVNovatedLeaseParams): EVNovated
   let preTaxSacrifice = totalAnnualPackageCost;
 
   if (!isFBTExempt) {
-    // If vehicle exceeds LCT threshold ($91,387) or is not an EV, Employee Contribution Method (ECM)
+    // If vehicle exceeds LCT threshold or is not an EV, Employee Contribution Method (ECM)
     // requires after-tax salary to offset the taxable fringe benefit to $0 FBT.
     postTaxContributionECM = Math.min(totalAnnualPackageCost, taxableFringeBenefit);
     preTaxSacrifice = Math.max(0, totalAnnualPackageCost - postTaxContributionECM);
   }
 
   const monthlyPreTaxDeduction = preTaxSacrifice / 12;
-  const annualTaxSavings = preTaxSacrifice * marginalRate;
+  const baseTaxOnSalary = calcNetTax(annualSalary);
+  const annualTaxSavings = Math.max(0, baseTaxOnSalary - calcNetTax(Math.max(0, annualSalary - preTaxSacrifice)));
   const netAnnualTakeHomePayReduction = (preTaxSacrifice - annualTaxSavings) + postTaxContributionECM;
 
   // Annual tax savings specifically attributable to FBTAA s 8A exemption
-  const fbtSavedVsNonExempt = isFBTExempt ? Math.round(taxableFringeBenefit * marginalRate) : 0;
+  const nonExemptPostTaxECM = Math.min(totalAnnualPackageCost, taxableFringeBenefit);
+  const nonExemptPreTax = Math.max(0, totalAnnualPackageCost - nonExemptPostTaxECM);
+  const nonExemptTaxSavings = Math.max(0, baseTaxOnSalary - calcNetTax(Math.max(0, annualSalary - nonExemptPreTax)));
+  const fbtSavedVsNonExempt = isFBTExempt ? Math.max(0, Math.round(annualTaxSavings - nonExemptTaxSavings)) : 0;
 
   // 7. RFBA (Reportable Fringe Benefits Amount)
   // Base value (purchase price) * 20% statutory fraction * 1.8868 type 2 gross-up factor

@@ -292,4 +292,38 @@ describe('applyCumulativeScenarios', () => {
     });
     expect(r.isFatal).toBe(false);
   });
+
+  it('flags multi-month job loss as fatal when burn * jobLossMonths exceeds liquid reserves', () => {
+    // Burn = $5,000/mo, totalLiquid = $8,500 (1.7 months runway) over 3 months job loss -> fatal!
+    const r = applyCumulativeScenarios({
+      ...base,
+      liquidCashSavings: 8500,
+      mortgageOffsetBalance: 0,
+      mortgageDebtBalance: 0,
+      rateRisePct: 0,
+      jobLossMonths: 3,
+      expenseShockPct: 0,
+      bufferPct: 0,
+    });
+    expect(r.isFatal).toBe(true);
+  });
+
+  it('caps offset arbitrage advantage to un-offset mortgage balance', () => {
+    const noMortgage = runFinancialStressTest({
+      grossAnnualIncome: 120000,
+      monthlyNetIncome: 7200,
+      monthlyEssentialExpenses: 3000,
+      monthlyDiscretionaryExpenses: 1000,
+      liquidCashSavings: 50000,
+      mortgageOffsetBalance: 0,
+      mortgageDebtBalance: 0,
+      currentMortgageInterestRate: 0.062,
+      hisaInterestRate: 0.05,
+      hasPrivateHospitalCover: true,
+      relationshipStatus: 'single',
+      dependentsCount: 0,
+      hasIncomeProtectionInsurance: true,
+    });
+    expect(noMortgage.offsetArbitrageAdvantagePerYear).toBe(0);
+  });
 });

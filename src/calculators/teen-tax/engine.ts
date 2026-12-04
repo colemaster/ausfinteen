@@ -112,7 +112,7 @@ export function afterSchoolJobTax(
   hourlyRate: number,
   options: AfterSchoolJobTaxOptions = {},
 ): AfterSchoolJobTaxResult {
-  const weeksPerYear = options.weeksPerYear ?? WEEKS_PER_YEAR;
+  const weeksPerYear = Math.max(0, options.weeksPerYear ?? WEEKS_PER_YEAR);
   const includeMedicare = options.includeMedicare ?? true;
   const includeHELP = options.includeHELP ?? false;
   const includeLITO = options.includeLITO ?? false;
@@ -130,7 +130,7 @@ export function afterSchoolJobTax(
   const baseTaxForTotal = includeLITO ? taxAfterOffsets : incomeTax;
   const totalTax = baseTaxForTotal + medicareLevy + helpRepayment;
   const netAnnual = annualGross - totalTax;
-  const netWeekly = weeklyGross - totalTax / weeksPerYear;
+  const netWeekly = weeksPerYear > 0 ? weeklyGross - totalTax / weeksPerYear : 0;
   const effectiveRate = annualGross > 0 ? totalTax / annualGross : 0;
 
   return {
@@ -435,8 +435,9 @@ export function tfnWithholding(
   const annualWithheld = annualIncome * withholdingRate;
   const weeklyWithheld = annualWithheld / WEEKS_PER_YEAR;
 
-  // Actual annual tax (income tax + Medicare, no HELP) for refund/owing estimate
-  const actualAnnualTax = calcIncomeTax(annualIncome) + calcMedicareLevy(annualIncome);
+  // Actual annual tax (income tax after LITO + Medicare, no HELP) for refund/owing estimate
+  const taxAfterLito = Math.max(0, calcIncomeTax(annualIncome) - calcLITO(annualIncome));
+  const actualAnnualTax = taxAfterLito + calcMedicareLevy(annualIncome);
 
   const estimatedRefund = Math.max(0, annualWithheld - actualAnnualTax);
   const taxOwingAtLodgement = Math.max(0, actualAnnualTax - annualWithheld);

@@ -88,6 +88,16 @@ describe('runDebtRecyclingStandalone', () => {
     expect(dr.totalInterestPaid).toBe(0);
     expect(dr.finalValue).toBe(0);
   });
+
+  it('higher mortgage rate reduces DR net wealth and higher tax rate reduces net borrowing cost', () => {
+    const lowRate = runDebtRecyclingStandalone(100000, 8.5, 3, 4, 0.32, 0.5, 10);
+    const highRate = runDebtRecyclingStandalone(100000, 8.5, 3, 8, 0.32, 0.5, 10);
+    expect(highRate.netWealthAfterCGT).toBeLessThan(lowRate.netWealthAfterCGT);
+
+    const lowTax = runDebtRecyclingStandalone(100000, 8.5, 0, 6, 0, 0.5, 10);
+    const highTax = runDebtRecyclingStandalone(100000, 8.5, 0, 6, 0.47, 0.5, 10);
+    expect(highTax.netInterestCost).toBeLessThan(lowTax.netInterestCost);
+  });
 });
 
 describe('cgtAfterSell', () => {

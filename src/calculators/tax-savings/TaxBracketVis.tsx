@@ -8,6 +8,7 @@ import { calculateTaxBreakdown, marginalRateBrackets } from './engine';
 import { formatCurrency, formatPct } from '../../utils/formatters';
 import { TAX_BRACKETS_2026_27 } from '../../data/tax-brackets';
 import { SUPER_RULES } from '../../data/super-rules';
+import { STANDARD_DEDUCTION_2026_27 } from '../../data/constants';
 import {
   BarChart,
   Bar,
@@ -51,7 +52,7 @@ const TAX_PRESETS: ScenarioPreset<TaxBracketPreset>[] = [
     id: 'senior',
     label: 'Senior Professional',
     badge: '$140k',
-    description: 'Upper tax bracket earning $140,000 before Stage 3 changes',
+    description: 'Upper tax bracket earning $140,000 under FY2026-27 30% / 37% rates',
     values: { income: 140000, includeHELP: false },
   },
   {
@@ -66,6 +67,7 @@ const TAX_PRESETS: ScenarioPreset<TaxBracketPreset>[] = [
 export function TaxBracketVis() {
   const [income, setIncome] = useState(100000);
   const [includeHELP, setIncludeHELP] = useState(false);
+  const [useStandardDeduction, setUseStandardDeduction] = useState(false);
   const [activePreset, setActivePreset] = useState<string | undefined>();
 
   const handleApplyPreset = (preset: ScenarioPreset<TaxBracketPreset>) => {
@@ -78,32 +80,37 @@ export function TaxBracketVis() {
     setActivePreset(undefined);
     setIncome(100000);
     setIncludeHELP(false);
+    setUseStandardDeduction(false);
   }, []);
 
+  const effectiveTaxableIncome = useStandardDeduction
+    ? Math.max(0, income - STANDARD_DEDUCTION_2026_27)
+    : income;
+
   const breakdown = useMemo(
-    () => calculateTaxBreakdown(income, includeHELP),
-    [income, includeHELP],
+    () => calculateTaxBreakdown(effectiveTaxableIncome, includeHELP),
+    [effectiveTaxableIncome, includeHELP],
   );
 
   // Marginal-rate breakdown table (brackets + medicare + optional HELP)
   const marginalRows = useMemo(
-    () => marginalRateBrackets(income, includeHELP),
-    [income, includeHELP],
+    () => marginalRateBrackets(effectiveTaxableIncome, includeHELP),
+    [effectiveTaxableIncome, includeHELP],
   );
 
   // Div 293 exposure on employer SG at this income
   const div293 = useMemo(
     () => {
       const contribs = income * SUPER_RULES.sgRate;
-      return { income: income + contribs > SUPER_RULES.division293Threshold, contribs };
+      return { income: effectiveTaxableIncome + contribs > SUPER_RULES.division293Threshold, contribs };
     },
-    [income],
+    [income, effectiveTaxableIncome],
   );
 
   // Build bracket breakdown chart data
   const bracketData = useMemo(() => {
-    const data: { bracket: string; tax: number; rate: string }[] = [];
-    let remaining = income;
+    const data: { bracket: string; taxPayable: number; rate: string }[] = [];
+    let remaining = effectiveTaxableIncome;
     TAX_BRACKETS_2026_27.forEach((b, i) => {
       const prevMax = i === 0 ? 0 : (TAX_BRACKETS_2026_27[i - 1].max ?? 0);
       const span = (b.max ?? Infinity) - prevMax;
@@ -116,20 +123,20 @@ export function TaxBracketVis() {
       if (taxableInBracket > 0 || i === 0) {
         data.push({
           bracket: label,
-          tax: Math.round(tax),
+          taxPayable: Math.round(tax),
           rate: `${(b.rate * 100).toFixed(0)}%`,
         });
       }
       remaining = Math.max(0, remaining - span);
     });
     return data;
-  }, [income]);
+  }, [effectiveTaxableIncome]);
 
   const summaryText = useMemo(() => {
     return [
       '--- Australian Income Tax & Bracket Summary (2026-27) ---',
-      `Gross Taxable Income: ${formatCurrency(income)}`,
-      `Base Income Tax: ${formatCurrency(breakdown.incomeTax)}`,
+      `Gross Income: ${formatCurrency(income)}${useStandardDeduction ? ` (Less $${STANDARD_DEDUCTION_2026_27.toLocaleString()} Standard Deduction → Taxable: ${formatCurrency(effectiveTaxableIncome)})` : ''}`,
+      `Base Income Tax (after LITO): ${formatCurrency(breakdown.incomeTax)}`,
       `Medicare Levy (2%): ${formatCurrency(breakdown.medicareLevy)}`,
       ...(includeHELP ? [`HELP/HECS Repayment: ${formatCurrency(breakdown.helpRepayment)}`] : []),
       `Total Statutory Tax: ${formatCurrency(breakdown.total)}`,
@@ -137,7 +144,7 @@ export function TaxBracketVis() {
       `Effective Tax Rate: ${formatPct(breakdown.effectiveRate * 100)} (Marginal Rate: ${formatPct(breakdown.marginalRate * 100)})`,
       `Calculated via AusFinTools Tax Bracket Engine`,
     ].join('\n');
-  }, [income, breakdown, includeHELP]);
+  }, [income, effectiveTaxableIncome, useStandardDeduction, breakdown, includeHELP]);
 
   return (
     <div className="space-y-5">
@@ -162,7 +169,7 @@ export function TaxBracketVis() {
           step={1000}
           prefix="$"
         />
-        <div className="flex flex-wrap gap-4 items-center">
+        <div className="flex flex-wrap gap-6 items-center">
           <Toggle
             label="Include HELP / HECS"
             checked={includeHELP}
@@ -171,6 +178,12 @@ export function TaxBracketVis() {
               setActivePreset(undefined);
             }}
             description="2026-27 repayment rate based on income"
+          />
+          <Toggle
+            label={`Apply $${STANDARD_DEDUCTION_2026_27.toLocaleString()} Work Deduction`}
+            checked={useStandardDeduction}
+            onChange={setUseStandardDeduction}
+            description="FY2026-27 instant standard deduction (no receipts)"
           />
         </div>
       </div>
@@ -243,7 +256,7 @@ export function TaxBracketVis() {
             <XAxis dataKey="bracket" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
             <YAxis tickLine={false} axisLine={false} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 10 }} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="tax" name="Tax Payable" radius={[4, 4, 0, 0]} animationDuration={800} animationEasing="ease-in-out">
+            <Bar dataKey="taxPayable" name="Tax Payable" radius={[4, 4, 0, 0]} animationDuration={800} animationEasing="ease-in-out">
               {bracketData.map((_entry, i) => (
                 <Cell key={i} fill={BRACKET_COLORS[i % BRACKET_COLORS.length]} />
               ))}

@@ -1,4 +1,4 @@
-import { defineConfig, svgoOptimizer } from 'astro/config';
+import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
@@ -16,22 +16,11 @@ export default defineConfig({
     defaultStrategy: 'hover',
     prefetchAll: true,
   },
-  security: {
-    checkOrigin: true,
-  },
   experimental: {
     clientPrerender: true,
-    contentIntellisense: true,
-    incrementalBuild: true,
     parallelPrerender: true,
-    svgOptimizer: svgoOptimizer(),
-  },
-  image: {
-    responsiveStyles: true,
   },
   build: {
-    // Increase build concurrency to leverage all available CPU cores
-    concurrency: 16,
     inlineStylesheets: 'auto',
   },
   integrations: [
@@ -51,7 +40,7 @@ export default defineConfig({
       ...(process.env.ANALYZE
         ? [
             visualizer({
-              filename: 'dist/report.html',
+              filename: '.astro/report.html',
               gzipSize: true,
               brotliSize: true,
               template: 'treemap',
@@ -61,34 +50,20 @@ export default defineConfig({
         : []),
     ],
     resolve: {
-      alias: {
-        '@': '/src',
-      },
+      tsconfigPaths: true,
       // The @astrojs/react renderer pulls React through a CJS interop shim while
       // application code imports the ESM build. Without dedupe the bundler can
       // emit two React instances, which both doubles the payload and breaks
       // hook identity across the boundary.
       dedupe: ['react', 'react-dom'],
     },
-    css: {
-      transformer: 'lightningcss',
-    },
     build: {
       target: 'es2025',
-      cssTarget: 'es2025',
-      cssMinify: 'lightningcss',
-      // Inline small assets to reduce HTTP round-trips
       assetsInlineLimit: 8192,
       modulePreload: { polyfill: false },
       sourcemap: false,
       reportCompressedSize: true,
       chunkSizeWarningLimit: 900,
-      // NOTE: broader `codeSplitting.groups` (charts / motion / vendor) were
-      // measured and deliberately rejected. Hoisting them into shared chunks
-      // *increased* the summed critical path by ~25% (e.g. /calculators/ went
-      // 206 KB -> 328 KB gzip because the 121 KB `charts` chunk got pulled onto
-      // pages that render no chart at all). Recharts and Sonner are deferred
-      // dynamically instead. Vendor de-duplication uses `resolve.dedupe` above.
     },
   },
 });

@@ -1,3 +1,5 @@
+import { stripBasePath } from '@/lib/router';
+
 /**
  * Intelligent Route & Module Prefetching Utility
  * Preloads page chunk JS modules on hover/focus for 0ms perceived navigation latency.
@@ -8,6 +10,7 @@ const prefetchedRoutes = new Set<string>();
 const ROUTE_IMPORTS: Record<string, () => Promise<unknown>> = {
   '/': () => import('../views/Landing'),
   '/profile': () => import('../views/TeenProfile'),
+  '/portfolio': () => import('../views/Portfolio'),
   '/money-and-you': () => import('../views/MoneyAndYou'),
   '/careers-employment': () => import('../views/CareersEmployment'),
   '/super-retirement': () => import('../views/SuperRetirement'),
@@ -25,20 +28,28 @@ const ROUTE_IMPORTS: Record<string, () => Promise<unknown>> = {
   '/ev-novated-lease': () => import('../views/EVNovatedLease'),
   '/cgt-engine': () => import('../views/CGTEngine'),
   '/financial-stress-test': () => import('../views/FinancialStressTest'),
+  '/fire': () => import('../calculators/fire/FIREDashboard'),
+  '/house-affordability': () => import('../calculators/house-affordability/HouseAffordability'),
+  '/investment-compare': () => import('../calculators/investment-compare/InvestmentCompare'),
+  '/offset-vs-debt-recycling': () => import('../calculators/offset-vs-dr/OffsetVsDR'),
+  '/direct-vs-debt-recycling': () => import('../calculators/direct-vs-dr/DirectVsDR'),
+  '/property-research': () => import('../calculators/property-research/PropertyResearch'),
+  '/savings-rate': () => import('../calculators/savings-rate/SavingsRate'),
+  '/tax-savings': () => import('../calculators/tax-savings/TaxSavingsGuide'),
 };
 
 export function prefetchRoute(path: string): void {
-  const cleanPath = path.split('?')[0].split('#')[0];
+  if (typeof window === 'undefined') return;
+  const cleanPath = stripBasePath(path.split('?')[0].split('#')[0]);
   if (prefetchedRoutes.has(cleanPath)) return;
 
   const importer = ROUTE_IMPORTS[cleanPath];
   if (importer) {
     prefetchedRoutes.add(cleanPath);
-    // Request idle callback or microtask to load non-blockingly
     if ('requestIdleCallback' in window) {
-      requestIdleCallback(() => importer());
+      window.requestIdleCallback(() => void importer());
     } else {
-      setTimeout(() => importer(), 50);
+      setTimeout(() => void importer(), 50);
     }
   }
 }

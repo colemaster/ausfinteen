@@ -149,19 +149,25 @@ export function TeenTaxCalculator() {
     () => payslipBreakdown(weeklyHours, hourlyRate, {
       hasTFN,
       claimTaxFreeThreshold,
+      isUnder18: (profile.age || 16) < 18,
     }),
-    [weeklyHours, hourlyRate, hasTFN, claimTaxFreeThreshold],
+    [weeklyHours, hourlyRate, hasTFN, claimTaxFreeThreshold, profile.age],
   );
 
-  // Annualized PAYG tax withheld on weekly payslips
+  // Annualized PAYG tax withheld on weekly payslips compared against assessed tax on payslip income after deductions
   const annualWithheldEstimate = payslip.taxWithheldWeekly * 52;
-  const estimatedTaxRefund = Math.max(0, annualWithheldEstimate - totalJobTax);
+  const payslipTaxableAfterDeductions = Math.max(0, jobTax.annualGross - totalDeductions);
+  const payslipAssessedTax =
+    Math.max(0, calcIncomeTax(payslipTaxableAfterDeductions) - calcLITO(payslipTaxableAfterDeductions)) +
+    calcMedicareLevy(payslipTaxableAfterDeductions);
+  const estimatedTaxRefund = Math.max(0, annualWithheldEstimate - payslipAssessedTax);
 
   const netKeepIncome = annualEarnedIncome - totalJobTax;
 
   const chartData = useMemo(() => {
+    const netAfterExpensesAndTax = Math.max(0, netKeepIncome - totalDeductions);
     return [
-      { name: 'After-Tax Take-Home', value: Math.round(netKeepIncome), color: 'var(--chart-2, #10b981)' },
+      { name: 'After-Tax Take-Home', value: Math.round(netAfterExpensesAndTax), color: 'var(--chart-2, #10b981)' },
       { name: 'Income Tax Payable', value: Math.round(totalJobTax), color: 'var(--chart-3, #f59e0b)' },
       { name: 'Work Deductions', value: Math.round(totalDeductions), color: 'var(--chart-1, #3b82f6)' },
     ];

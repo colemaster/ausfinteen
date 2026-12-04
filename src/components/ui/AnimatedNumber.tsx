@@ -14,27 +14,18 @@ export interface AnimatedNumberProps {
   className?: string;
 }
 
-/** Resolve the shared `data-motion` preference without importing a runtime. */
 function motionIsReduced(): boolean {
   if (typeof document === 'undefined') return false;
   const root = document.documentElement;
   if (root.dataset.motion === 'reduce' || root.dataset.motionReduce !== undefined) return true;
-  return typeof window.matchMedia === 'function'
+  if (root.dataset.motion === 'full') return false;
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false;
 }
 
 const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
 
-/**
- * Count-up number animation.
- *
- * Previously built on Motion's `useSpring` + `useTransform`, which dragged the
- * whole animation runtime into every StatCard (and therefore every page) for a
- * single interpolated string. This version is a ~40-line rAF tween that writes
- * directly to one text node, starts only when the number scrolls into view, and
- * degrades to the final value for reduced-motion users.
- */
 export function AnimatedNumber({
   value,
   format = 'number',
@@ -43,8 +34,8 @@ export function AnimatedNumber({
 }: AnimatedNumberProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const frame = useRef<number | null>(null);
-  const current = useRef(0);
-  const [display, setDisplay] = useState(0);
+  const current = useRef(value);
+  const [display, setDisplay] = useState(value);
 
   const formatter = useMemo(() => {
     if (typeof format === 'function') return format;
@@ -70,16 +61,31 @@ export function AnimatedNumber({
     const node = ref.current;
     if (!node) return;
 
-    if (motionIsReduced() || duration <= 0) {
+    const snapToFinal = () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
       current.current = value;
       setDisplay(value);
-      return;
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beforeprint', snapToFinal);
+    }
+
+    if (motionIsReduced() || duration <= 0) {
+      snapToFinal();
+      return () => {
+        if (typeof window !== 'undefined') window.removeEventListener('beforeprint', snapToFinal);
+      };
     }
 
     const run = (from: number) => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
       const start = performance.now();
       const delta = value - from;
+      if (Math.abs(delta) < 0.001) {
+        snapToFinal();
+        return;
+      }
 
       const tick = (now: number) => {
         const progress = Math.min(1, (now - start) / duration);
@@ -102,6 +108,7 @@ export function AnimatedNumber({
       run(current.current);
       return () => {
         if (frame.current !== null) cancelAnimationFrame(frame.current);
+        if (typeof window !== 'undefined') window.removeEventListener('beforeprint', snapToFinal);
       };
     }
 
@@ -120,6 +127,7 @@ export function AnimatedNumber({
     return () => {
       observer.disconnect();
       if (frame.current !== null) cancelAnimationFrame(frame.current);
+      if (typeof window !== 'undefined') window.removeEventListener('beforeprint', snapToFinal);
     };
   }, [value, duration]);
 

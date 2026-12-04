@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +41,18 @@ jobs:
         env:
           VITE_BASE: /PersonalFinanceToolkit/
 
+      - name: Performance report
+        run: npm run perf
+        env:
+          VITE_BASE: /PersonalFinanceToolkit/
+
+      - name: Verify production server
+        run: npm run server:check
+        env:
+          VITE_BASE: /PersonalFinanceToolkit/
+
       - name: Deploy to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

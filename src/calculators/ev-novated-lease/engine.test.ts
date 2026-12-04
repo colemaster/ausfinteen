@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { calculateEVNovatedLease, EV_LEASE_CONSTANTS } from './engine';
 
 describe('EV Novated Lease Engine (FY2026-27 parameters)', () => {
-  it('correctly qualifies EV under Fuel-Efficient LCT cap ($91,387) for 100% FBT exemption', () => {
+  it('correctly qualifies EV under Fuel-Efficient LCT cap ($91,661) for 100% FBT exemption', () => {
     const res = calculateEVNovatedLease({
       vehiclePurchasePrice: 65000,
       annualSalary: 120000,
@@ -15,7 +15,7 @@ describe('EV Novated Lease Engine (FY2026-27 parameters)', () => {
     });
 
     expect(res.isFBTExempt).toBe(true);
-    expect(res.lctLimit).toBe(91387);
+    expect(res.lctLimit).toBe(91661);
     expect(res.postTaxContributionECM).toBe(0);
     expect(res.fbtSavedVsNonExempt).toBeGreaterThan(0);
     // GST saving capped at $6,334
@@ -25,10 +25,10 @@ describe('EV Novated Lease Engine (FY2026-27 parameters)', () => {
     expect(res.totalSavingsVsLoan).toBeGreaterThan(0);
   });
 
-  it('verifies exact threshold boundary at $91,387 LCT limit', () => {
-    // Exactly at or just below $91,387 threshold
+  it('verifies exact threshold boundary at $91,661 LCT limit', () => {
+    // Exactly at or just below $91,661 threshold
     const underCap = calculateEVNovatedLease({
-      vehiclePurchasePrice: 91387,
+      vehiclePurchasePrice: 91661,
       annualSalary: 150000,
       leaseTermYears: 3,
       annualKilometres: 15000,
@@ -40,9 +40,9 @@ describe('EV Novated Lease Engine (FY2026-27 parameters)', () => {
     expect(underCap.isFBTExempt).toBe(true);
     expect(underCap.postTaxContributionECM).toBe(0);
 
-    // Over $91,387 threshold by even $1
+    // Over $91,661 threshold by even $1
     const overCap = calculateEVNovatedLease({
-      vehiclePurchasePrice: 91388,
+      vehiclePurchasePrice: 91662,
       annualSalary: 150000,
       leaseTermYears: 3,
       annualKilometres: 15000,
@@ -139,5 +139,21 @@ describe('EV Novated Lease Engine (FY2026-27 parameters)', () => {
 
     // 15,000 km * 0.0547 = $820.50 -> rounded to $821
     expect(res.annualRunningCosts.chargingElectricity).toBe(821);
+  });
+
+  it('uses petrol fuel cost instead of EV charging when isElectricVehicle is false', () => {
+    const ice = calculateEVNovatedLease({
+      vehiclePurchasePrice: 55000,
+      annualSalary: 120000,
+      leaseTermYears: 5,
+      annualKilometres: 15000,
+      leaseInterestRate: 0.0825,
+      carLoanInterestRate: 0.075,
+      opportunityCostRate: 0.055,
+      isElectricVehicle: false,
+    });
+    expect(ice.isFBTExempt).toBe(false);
+    // 150 * 9.5 * 2.30 = 3277.4999999999995 in IEEE 754 -> Math.round -> $3,277
+    expect(ice.annualRunningCosts.chargingElectricity).toBe(3277);
   });
 });

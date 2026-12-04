@@ -680,7 +680,7 @@ export function TeenCompoundGrowthCalc() {
             <div className="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/5">
               <div className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 tracking-wider mb-1">High-Growth ({highGrowthRate}%) Doubling Time</div>
               <div className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">{lumpComparison.ruleOf72.highGrowthYears} Years</div>
-              <p className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">Money doubles ~3.8x — expanding {lumpSumInitial.toLocaleString()} into {lumpComparison.horizons[3]?.highGrowthEtf.toLocaleString()}!</p>
+              <p className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">Money doubles ~3.8x — expanding ${lumpSumInitial.toLocaleString()} into ${lumpComparison.horizons[3]?.highGrowthEtf.toLocaleString()}!</p>
             </div>
           </div>
         </div>

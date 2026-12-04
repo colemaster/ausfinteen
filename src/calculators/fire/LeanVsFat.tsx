@@ -21,8 +21,8 @@ export function LeanVsFat({ currentInvestments, annualSavings, returnRate }: Pro
     return [
       '--- Lean vs Fat FIRE Comparison Summary ---',
       `Current Investments: ${formatCurrency(currentInvestments)} | Annual Savings: ${formatCurrency(annualSavings)}/yr | Return: ${returnRate}%`,
-      ...rows.map(r => `Expenses ${formatCurrency(r.expenses)}/yr -> FIRE Target: ${formatCurrency(r.fireNumber)} (${r.yearsToFIRE} yrs)`),
-      `Difference (Lean vs Fat): ${formatCurrency(rows[rows.length - 1].fireNumber - rows[0].fireNumber)} portfolio delta (${rows[rows.length - 1].yearsToFIRE - rows[0].yearsToFIRE} extra years)`,
+      ...rows.map(r => `Expenses ${formatCurrency(r.expenses)}/yr -> FIRE Target: ${formatCurrency(r.fireNumber)} (${Number.isFinite(r.yearsToFIRE) ? `${r.yearsToFIRE} yrs` : 'Not reached'})`),
+      `Difference (Lean vs Fat): ${formatCurrency(rows[rows.length - 1].fireNumber - rows[0].fireNumber)} portfolio delta (${Number.isFinite(rows[rows.length - 1].yearsToFIRE) && Number.isFinite(rows[0].yearsToFIRE) ? `${rows[rows.length - 1].yearsToFIRE - rows[0].yearsToFIRE} extra years` : 'varies'})`,
       `Calculated via AusFinTools Lean vs Fat FIRE Matrix`,
     ].join('\n');
   }, [currentInvestments, annualSavings, returnRate, rows]);
@@ -58,7 +58,7 @@ export function LeanVsFat({ currentInvestments, annualSavings, returnRate }: Pro
                   {i === rows.length - 1 && <span className="ml-2 text-[10px] text-violet-500 font-bold">(fat)</span>}
                 </td>
                 <td className="px-4 py-3 text-right font-mono text-[var(--primary)] font-semibold">{formatCurrency(row.fireNumber)}</td>
-                <td className="px-4 py-3 text-right font-mono font-semibold text-[var(--foreground)]">{row.yearsToFIRE} yrs</td>
+                <td className="px-4 py-3 text-right font-mono font-semibold text-[var(--foreground)]">{Number.isFinite(row.yearsToFIRE) ? `${row.yearsToFIRE} yrs` : 'Not reached'}</td>
               </tr>
             ))}
           </tbody>
@@ -72,7 +72,9 @@ export function LeanVsFat({ currentInvestments, annualSavings, returnRate }: Pro
         </span>{' '}
         more in your portfolio and{' '}
         <span className="font-mono font-semibold text-[var(--foreground)]">
-          {rows[rows.length - 1].yearsToFIRE - rows[0].yearsToFIRE} extra years
+          {Number.isFinite(rows[rows.length - 1].yearsToFIRE) && Number.isFinite(rows[0].yearsToFIRE)
+            ? `${rows[rows.length - 1].yearsToFIRE - rows[0].yearsToFIRE} extra years`
+            : 'variable timeline'}
         </span>{' '}
         of work.
       </div>

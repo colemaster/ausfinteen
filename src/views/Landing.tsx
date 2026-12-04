@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '@/lib/router';
 import { NAV_MODULES } from '@/data/nav-modules';
 import { Badge } from '@/components/ui/Badge';
@@ -270,6 +270,7 @@ function CompactToggle({ compact, onChange }: { compact: boolean; onChange: (v: 
   return (
     <button
       type="button"
+      aria-pressed={compact}
       onClick={() => {
         sound.playClick();
         onChange(!compact);
@@ -290,9 +291,45 @@ function CompactToggle({ compact, onChange }: { compact: boolean; onChange: (v: 
   );
 }
 
+const COMPACT_STORAGE_KEY = 'aus_compact';
+
+function getStoredCompactDefault(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(COMPACT_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function Landing() {
   usePageTitle('AusFinance Suite — 2030 Australian Personal Finance Intelligence & Calculators');
-  const [{ cat, compact }, setParams] = useUrlParams<{ cat: string; compact: boolean }>({ cat: 'all', compact: false });
+  const [{ cat, compact: urlCompact }, setParams] = useUrlParams<{ cat: string; compact: boolean }>({
+    cat: 'all',
+    compact: false,
+  });
+  const [storedCompact, setStoredCompact] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      if (!new URLSearchParams(window.location.search).has('compact') && getStoredCompactDefault()) {
+        setStoredCompact(true);
+      }
+    } catch {}
+  }, []);
+
+  const compact = urlCompact || storedCompact;
+
+  const handleCompactChange = (next: boolean) => {
+    setStoredCompact(next);
+    try {
+      if (typeof window !== 'undefined') {
+        if (next) window.localStorage.setItem(COMPACT_STORAGE_KEY, '1');
+        else window.localStorage.removeItem(COMPACT_STORAGE_KEY);
+      }
+    } catch {}
+    setParams({ compact: next });
+  };
 
   const filteredModules =
     cat === 'all'
@@ -636,7 +673,7 @@ export function Landing() {
             </p>
           </div>
 
-          <CompactToggle compact={compact} onChange={v => setParams({ compact: v })} />
+          <CompactToggle compact={compact} onChange={handleCompactChange} />
         </div>
 
         <div className="flex flex-col gap-2">

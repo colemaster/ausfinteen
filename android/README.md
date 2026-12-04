@@ -1,22 +1,22 @@
-# AusTeen Money / AusFinTools — Android App (`v7.12.0`)
+# AusTeen Money / AusFinTools — Android App (`v7.14.0`)
 
-Full-featured, 100% offline-capable native Android application for **AusTeen Money / AusFinTools** (`com.ausfintools.app`), bundling all 21 Astro static pages, 11 Mandy Money modules, 28 interactive React 19 calculators, the **15-Year-Old QLD (Brisbane) High School Student First-Job Deep Analysis**, 101 QLD high schools, 9 SEQ universities, and 548+ statutory references.
+Full-featured, 100% offline-capable native Android application for **AusTeen Money / AusFinTools** (`com.ausfintools.app`), bundling all Astro static pages, Mandy Money modules, interactive React 19 calculators, the **15-Year-Old QLD (Brisbane) High School Student First-Job Deep Analysis**, 101 QLD high schools, 9 SEQ universities, and 548+ statutory references.
 
 ---
 
 ## 📦 Ready-to-Install APKs
 
 - **Signed Release APK (Recommended for Phone/Tablet Installation)**:
-  - [`android/AusFinTools-v7.12.0.apk`](./AusFinTools-v7.12.0.apk)
+  - [`android/AusFinTools-v7.14.0.apk`](./AusFinTools-v7.14.0.apk)
   - [`android/app/build/outputs/apk/release/app-release.apk`](./app/build/outputs/apk/release/app-release.apk)
 - **Debug APK (For Emulator / USB Debugging)**:
   - [`android/app/build/outputs/apk/debug/app-debug.apk`](./app/build/outputs/apk/debug/app-debug.apk)
 
 ### How to Install on Your Android Device
-1. **Direct Sideload**: Copy `AusFinTools-v7.12.0.apk` to your Android phone or tablet (via Google Drive, USB cable, AirDrop/Quick Share, or email) and tap the file to install.
+1. **Direct Sideload**: Copy `AusFinTools-v7.14.0.apk` to your Android phone or tablet (via Google Drive, USB cable, AirDrop/Quick Share, or email) and tap the file to install.
 2. **Via ADB**:
    ```bash
-   adb install -r android/AusFinTools-v7.12.0.apk
+   adb install -r android/AusFinTools-v7.14.0.apk
    ```
 
 ---
@@ -38,8 +38,8 @@ Full-featured, 100% offline-capable native Android application for **AusTeen Mon
      - **28 Calculators**: Opens `/calculators` (Full Australian Calculator Suite)
 5. **External Statutory Link Routing**:
    - Clicking any `WebReferenceLink` (`ato.gov.au`, `fairwork.gov.au`, `qld.gov.au`, `translink.com.au`, `servicesaustralia.gov.au`) automatically launches the external Android browser while keeping internal navigation inside the app.
-6. **Adaptive Vector Icon & Predictive Back Navigation**:
-   - Supports Android 8.0–16 (`minSdk 26`, `targetSdk 35`) with vector adaptive icons (`ic_launcher` / `ic_launcher_round`) and Android 13–16 `OnBackInvokedCallback` predictive back navigation.
+6. **Adaptive Vector Icon, Edge-to-Edge WindowInsets & Predictive Back Navigation**:
+   - Supports Android 8.0–16 (`minSdk 26`, `targetSdk 36`) with Android 15/16 Edge-to-Edge WindowInsets, dynamic dark/light status/navigation bars, vector adaptive icons (`ic_launcher` / `ic_launcher_round`), CSV download bridge, and Android 13–16 `OnBackInvokedCallback` predictive back navigation.
 
 ---
 

@@ -34,7 +34,7 @@ const FAQS: ReadonlyArray<FaqItem> = [
     id: 'help-repayment',
     question: 'When do I start repaying HELP / HECS?',
     plainAnswer:
-      'Compulsory repayments start at $69,528 repayment income in 2026–27, collected through employer withholding on a 7–15% sliding scale. Balances were indexed 2.8% on 1 June 2026, but the one-off 20% Universities Accord reduction has been applied — check your ATO statement, because balances are already about 20% lower before indexation.',
+      'Compulsory repayments start at $69,528 repayment income in 2026–27 on a marginal scale (15c/$1 over $69,528, 17c/$1 over $129,717, then 10% total above $186,051). Balances were indexed 2.8% on 1 June 2026, after the one-off 20% Universities Accord reduction — check your ATO statement for your exact balance.',
     linkTo: '/hecs-payoff',
     linkLabel: 'Model HELP payoff vs investing',
   },
@@ -42,7 +42,7 @@ const FAQS: ReadonlyArray<FaqItem> = [
     id: 'youth-hisa',
     question: 'What’s the best high-interest savings account for teens?',
     plainAnswer:
-      'On September 2026 comparison tables BOQ Future Saver leads youth rates near 5.80% p.a. with the monthly deposit condition waived for under-18s — you only need to settle one transaction a month. Youth accounts are covered up to $250,000 by the government FCS guarantee, but bonus rates reset monthly: miss the condition and you fall back to the base rate.',
+      'On December 2026 comparison tables BOQ Future Saver leads youth rates at 6.25% p.a. with monthly deposit and card hurdles waived for ages 14–17. Youth accounts are covered up to $250,000 by the government FCS guarantee, but bonus rates reset monthly on adult accounts: miss the condition and you fall back to the base rate.',
     linkTo: '/interest-products?topic=ip-1',
     linkLabel: 'Compare youth savings accounts',
   },

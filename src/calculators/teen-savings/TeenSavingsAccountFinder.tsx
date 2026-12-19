@@ -220,7 +220,7 @@ export function TeenSavingsAccountFinder() {
             <h2 className="text-xl font-bold text-foreground">High-Yield Teen Savings Finder & Goal Simulator</h2>
           </div>
           <p className="text-xs text-muted-foreground">
-            Compare verified Australian 5%+ youth savings accounts: BOQ Future Saver (5.80%), Newcastle Perm (5.75%), Great Southern Bank (5.50%), ING Youth Saver (5.50%), and Westpac. Check dynamic bonus criteria and zero fees!
+            Compare verified Australian 5.5%+ youth savings accounts: BOQ Future Saver (6.25%), Great Southern Bank (6.00%), Up Bank (5.85%), AMP GO Save (5.75%), Newcastle Perm (5.60%), and Westpac. Check dynamic bonus criteria and zero fees!
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -777,7 +777,7 @@ export function TeenSavingsAccountFinder() {
             <ul className="text-muted-foreground text-[11px] space-y-1 leading-relaxed list-disc list-inside">
               <li><strong>At-Call Liquidity:</strong> Withdraw or transfer cash instantly 24/7 via PayID with zero lock-in penalties.</li>
               <li><strong>Paycheck Compounding:</strong> Add regular savings ($25, $50, $200/mo) from every wage to compound interest monthly.</li>
-              <li><strong>Top Yields:</strong> Up to 5.50%–5.80% p.a. with low/waived hurdles for teens under 18.</li>
+              <li><strong>Top Yields:</strong> Up to 5.50%–6.25% p.a. with low/waived hurdles for teens under 18.</li>
               <li><strong>Best for:</strong> Emergency Mojo cushion ($500), first car sinking funds, and regular paychecks.</li>
             </ul>
           </div>

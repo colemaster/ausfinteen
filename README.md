@@ -3,7 +3,7 @@
 > Free, open-source, privacy-first suite of Australian personal finance tools.
 
 [![Build](https://github.com/colemaster/ausfinteen/actions/workflows/deploy.yml/badge.svg)](https://github.com/colemaster/ausfinteen/actions/workflows/deploy.yml)
-![Based on 2024-25 ATO rates](https://img.shields.io/badge/ATO%20rates-2024--25-blue)
+![Based on 2026-27 ATO rates](https://img.shields.io/badge/ATO%20rates-2026--27-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 ![No tracking](https://img.shields.io/badge/privacy-no%20tracking-brightgreen)
 
@@ -14,9 +14,11 @@
 Australian Personal Finance Tools is a collection of calculators built specifically for **Australian** workers and investors. All calculations run entirely in your browser — no sign-up, no data collection, no backend.
 
 Most open-source finance tools are US-centric. This tool uses:
-- **2024-25 ATO tax brackets** (Stage 3 cuts)
-- **Australian super rules** (12% SG, $30k concessional cap, preservation age 60)
-- **State-specific stamp duty** (VIC, NSW full tables; QLD, WA stubs)
+- **2026-27 ATO tax brackets** (15% second bracket, effective $22,866 tax-free threshold with LITO; 2027-28 14% previewed)
+- **Australian super rules** (12% SG, Payday Super from 1 July 2026, $32.5k concessional cap, $2.1M TBC, preservation age 60)
+- **RBA cash rate benchmark** (4.85% p.a., held 8 December 2026) and updated youth HISA comparison tables (up to 6.25% p.a.)
+- **Fair Work `[2026] FWCFB 75` junior wage reforms** (phase 1 active from 1 December 2026)
+- **State-specific stamp duty** (all 8 Australian states & territories)
 - **APRA serviceability buffer** (3% above mortgage rate)
 - **Australian CGT discount** (50% for individuals, 33.33% super)
 
@@ -37,16 +39,17 @@ Most open-source finance tools are US-centric. This tool uses:
 
 ---
 
-## Tech Stack (2030 Architecture)
+## Tech Stack
 
 - **Framework:** [Astro 7](https://astro.build) (Static Site Generation + React 19 Islands Architecture + View Transitions)
-- **UI & Components:** React 19 + TypeScript (Strict Mode) + Motion + Lucide React
+- **UI & Components:** React 19 + TypeScript 7 (Strict Mode) + Lucide React
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/vite` inline tokens, OKLCH high-gamut color space, Glassmorphism, Container Queries)
 - **Routing & Navigation:** Astro Client Router (`<ClientRouter />`) with seamless View Transitions & Speculation Rules instant prefetching
 - **Charts & Data Viz:** Recharts 3 (Adaptive dark/light theme curves & statutory band overlays)
 - **Sound Design:** Zero-dependency Procedural Web Audio UI Synthesizer
 - **Search:** Fuzzy Search (Fuse.js) + Command Palette (Cmd+K)
-- **Testing:** Vitest 4 (111 financial engine & statutory rule unit tests)
+- **Testing:** Vitest 5 + jsdom (1,051 financial engine, data, UI & workflow tests)
+- **Mobile:** Native offline-capable Android WebView app (`android/`, `compileSdk 37`, `targetSdk 37`, AGP 9.5, Gradle 9.9)
 - **Hosting:** Static Edge Hosting (GitHub Pages / Vercel / Cloudflare Pages) with automatic sitemap generation (`@astrojs/sitemap`)
 
 ---
@@ -60,7 +63,7 @@ npm install
 # Start Astro development server (http://localhost:4321)
 npm run dev
 
-# Run Vitest test suite (111 unit tests)
+# Run Vitest test suite (1,051 tests across 59 suites)
 npm test
 
 # Production build (Static Site Generation)
@@ -92,10 +95,10 @@ src/
 
 All rates are sourced from ATO and stored in `src/data/`. **Never hardcoded in engines.**
 
-- `tax-brackets.ts` — 2024-25 income tax brackets + Medicare levy
-- `super-rules.ts` — SG rate, concessional cap, Division 293, carry-forward
-- `stamp-duty-tables.ts` — VIC + NSW full tables, QLD + WA stubs
-- `constants.ts` — HELP repayment thresholds, CGT discount rates
+- `tax-brackets.ts` — 2026-27 income tax brackets (plus 2027-28 preview) + Medicare levy & MLS
+- `super-rules.ts` — 12% SG, Payday Super, $32.5k concessional cap, Division 293/296, carry-forward
+- `stamp-duty-tables.ts` — all 8 Australian states & territories (general & FHB concessions)
+- `constants.ts` — 2026-27 HELP marginal repayment thresholds, CGT discount rates, RBA cash rate (4.85%)
 
 ---
 
@@ -109,7 +112,7 @@ To update tax tables for a new financial year, edit `src/data/` and update the `
 
 ## Disclaimer
 
-**This is NOT financial advice.** This is an educational tool only. All calculations are estimates based on 2024-25 ATO rates and may not reflect your personal circumstances. Always consult a licensed Australian financial adviser (AFS licence holder) before acting.
+**This is NOT financial advice.** This is an educational tool only. All calculations are estimates based on 2026-27 ATO rates (verified 19 December 2026) and may not reflect your personal circumstances. Always consult a licensed Australian financial adviser (AFS licence holder) before acting.
 
 ---
 

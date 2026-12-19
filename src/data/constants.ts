@@ -1,5 +1,5 @@
 /**
- * Australian financial constants for 2026-27 (verified as at 6 November 2026).
+ * Australian financial constants for 2026-27 (verified as at 19 December 2026).
  * Sources: ATO, ASIC MoneySmart, StudyAssist, Fair Work, QCAA, QTAC, RBA, OIR QLD.
  */
 
@@ -331,15 +331,15 @@ export const YOUTH_ALLOWANCE_CONSTANTS_2026_27 = {
 // ─── Macroeconomic & Investment Benchmarks ────────────────────────────────────
 // Sources: Reserve Bank of Australia (RBA), ASX Long-Term Investing Report, Treasury
 
-/** Current RBA cash rate target: 4.35% p.a. (held at Aug/Sept/3 Nov 2026 Melbourne Cup Day board meetings) */
-export const RBA_CASH_RATE_TARGET = 0.0435;
+/** Current RBA cash rate target: 4.85% p.a. (hiked +25bp Sept & 3 Nov 2026; held unanimously 8 Dec 2026, next meeting 9 Feb 2027) */
+export const RBA_CASH_RATE_TARGET = 0.0485;
 
-/** RBA cash rate target, 4.35% p.a. (verified 6 November 2026; alias preserved for backward compatibility) */
-export const RBA_CASH_RATE_SEPT_2026 = 0.0435;
+/** RBA cash rate target, 4.85% p.a. (verified 19 December 2026; alias preserved for backward compatibility) */
+export const RBA_CASH_RATE_SEPT_2026 = 0.0485;
 
 /** RBA monetary policy parameters and cash rate expectations */
 export const RBA_MONETARY_POLICY = {
-  currentCashRate: 0.0435,           // 4.35% p.a.
+  currentCashRate: 0.0485,           // 4.85% p.a. (effective 4 Nov 2026; held 8 Dec 2026)
   neutralCashRateEstimate: 0.0350,   // ~3.50% p.a. estimated nominal neutral cash rate
   terminalRateExpectation: 0.0375,    // ~3.75% market consensus easing cycle terminal rate
   targetRangeMin: 0.020,             // 2.0% inflation target lower bound
@@ -357,7 +357,7 @@ export const LONG_TERM_ASX_REAL_RETURN = 0.075; // 7.5% real return p.a.
 export const LONG_TERM_ASX_NOMINAL_RETURN = 0.100; // 10.0% nominal return p.a.
 
 export const MACRO_ECONOMIC_BENCHMARKS = {
-  rbaCashRate: 0.0435,
+  rbaCashRate: 0.0485,
   neutralCashRate: 0.0350,
   terminalCashRateExpectation: 0.0375,
   inflationTargetMidpoint: 0.025,

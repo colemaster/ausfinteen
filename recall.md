@@ -2351,3 +2351,66 @@ Before modifying any code, conducted a full-codebase audit across build/config i
   - `npm run perf:compare`: `EXIT=0`, `docs/perf-baseline.json` unmodified (`git diff --stat docs/perf-baseline.json` empty).
 - **Android APK (`npm run android:build`)**: Compiled with Android SDK `36` (`compileSdk 36`, `targetSdk 36`, `build-tools 36.0.0`), AGP `9.1.0`, Gradle `9.3.1`, outputting signed `android/AusFinTools-v7.14.0.apk` (`8.6M`; superseded `AusFinTools-v7.12.0.apk` removed).
 - **Live Headless Chromium CDP E2E (`127.0.0.1:48123`)**: Fixed SSR hydration mismatch (`Minified React error #418`) discovered in `Landing.tsx` when reloading with persisted `aus_compact=1`; re-verified after rebuild with **0 console errors**, **0 uncaught exceptions**, **0 failed HTTP requests**, all 8 options persisting across reload, `#overlay-host` Command Palette mounting, and `/cgt-engine/` + `/ev-novated-lease/` rendering cleanly.
+
+---
+
+## v7.15.0 — December 2026 Full Content, SDK, Libs & Deps Refresh (19 Dec 2026)
+
+### User Request (Verbatim)
+> `"update all the content + sdk + libs + deps versions to the latest"`
+
+### Audit Findings (19 Dec 2026)
+1. **Runtime & SDKs**:
+   - **Node.js 26 LTS ("Lithium")**: Local toolchain `v26.13.1` → latest **`v26.15.1`** (released 17 Dec 2026, security/stability patches). Update `.nvmrc`, `.node-version`, and `~/.local/toolchains/` + `~/.local/bin` symlinks.
+   - **Gradle**: `9.3.1` → latest stable **`9.9.4`** (released 10 Dec 2026).
+   - **Android Gradle Plugin (`com.android.application`)**: `9.1.0` → latest stable **`9.5.3`**.
+   - **Android SDK**: Install `platforms;android-37.0` (Android 17, API 37 — max supported by AGP 9.5) and `build-tools;37.0.0`, update `cmdline-tools;latest` (`23.0` → `24.0.0`), and bump `compileSdk 37` / `targetSdk 37` in `android/app/build.gradle`.
+2. **npm Dependencies (11 outdated)**:
+   - `astro`: `7.4.14` → `7.5.2`
+   - `@astrojs/react`: `7.1.9` → `7.1.10`
+   - `@astrojs/sitemap`: `3.7.7` → `3.7.8`
+   - `@fontsource-variable/inter`: `5.3.0` → `5.3.2`
+   - `@fontsource/jetbrains-mono`: `5.3.0` → `5.3.1`
+   - `@types/react`: `19.3.3` → `19.3.4`
+   - `jsdom`: `31.0.1` → `31.3.0`
+   - `lucide-react`: `1.87.0` → `1.94.0`
+   - `oxc-transform-react`: `0.158.0` → `0.163.0`
+   - `typescript`: `7.0.2` → `7.1.2`
+   - `vite`: `8.4.1` → `8.4.4`
+3. **Australian Financial Content Updates (verified 19 Dec 2026)**:
+   - **RBA Cash Rate Target** (`src/data/constants.ts`, `src/data/landing-content.ts`, `src/data/constants.test.ts`): Update from stale `4.35%` (Aug 2026) to **`4.85%`** (following +25bp hike Sept 2026 to 4.60%, +25bp hike Nov 2026 to 4.85%, and unanimous Dec 8, 2026 hold at 4.85% effective 9 Dec 2026; next meeting 9 Feb 2027).
+   - **Teen & Youth HISA Rates** (`src/data/teen-finance-data.ts`, `src/data/landing-stats.ts`, `src/data/spotlight-topics.ts`, `src/data/official-web-links.ts`, `src/data/statutory-links.ts`, `src/data/modules/spending-saving.ts`, `src/data/modules/interest-products.ts`, `src/data/teen-finance-data.test.ts`):
+     - BOQ Future Saver: `5.80%` → **`6.25% p.a.`** (0.05% base, up to $50k, hurdles waived for 14–17)
+     - Great Southern Bank Youth eSaver: `5.50%` → **`6.00% p.a.`** (up to $5k, 1.25% above $5k)
+     - Westpac Life (18–40 Spend & Save): `5.75%` → **`6.20% p.a.`** (0.10% base + 5.40% std bonus + 0.70% Spend&Save)
+     - ING Savings Maximiser: `5.50%` → **`6.00% p.a.`** (note: closed to new applications 1 Dec 2026; existing holders grandfathered)
+     - Up Bank Savers: `5.35%` (and stale `4.85%` in `spotlight-topics.ts`) → **`5.85% p.a.`** Grow / `2.00%` Flow
+     - AMP Bank GO Save: `5.25%` → **`5.75% p.a.`** to $50k (`5.25%` to $250k, `4.75%` to $5m)
+     - Newcastle Permanent Smart Saver (Under 25s): `5.75%` → **`5.60% p.a.`**
+     - ANZ Plus Growth Saver: `5.10%` → **`5.60% p.a.`**
+     - Westpac Bump Savings: `5.05%` → **`5.55% p.a.`** (1.75% base + 3.80% bonus)
+     - CommBank Youthsaver: `5.05%` → **`5.55% p.a.`** (2.55% base + 3.00% bonus)
+     - Macquarie Bank Savings Account: `5.00%` → **`5.50% p.a.`** up to $250k (`5.30%` $250k–$2M, `4.85%` $2M+)
+   - **Verification Timestamps & Docs**: Refresh `verified 19 December 2026` labels, update `README.md` (currently shows 2024-25 ATO rates / 111 tests / Vite SPA), `android/README.md`, `public/sw.js` (`ausfinance-v7.15.0`), and `package.json` (`7.15.0`).
+   - **QTAC & FWC Notes**: Confirm 1 Dec 2026 `[2026] FWCFB 75` phase-1 junior wage rates are active and QTAC ATAR release (18 Dec 2026) has passed with Dec offer round on 23 Dec 2026.
+
+### Execution Plan
+1. Upgrade Node.js toolchain (`v26.15.1`), Android SDK (`android-37.0`, `build-tools;37.0.0`, `cmdline-tools;latest`), AGP (`9.5.3`), Gradle (`9.9.4`), and all 11 npm dependencies.
+2. Update Australian financial data, content modules, tests, and documentation (`README.md`, `android/README.md`, `CLAUDE.md` note).
+3. Bump version to `7.15.0` across `package.json`, `package-lock.json`, `public/sw.js`, and Android docs.
+4. Run full verification (`npm run typecheck`, `npm test`, `npm run build` for both `/` and `VITE_BASE=/PersonalFinanceToolkit/`, `npm run perf`, `npm run server:check`).
+5. Rebuild and verify signed `android/AusFinTools-v7.15.0.apk` (remove superseded `AusFinTools-v7.14.0.apk`).
+6. Commit and push to GitHub.
+
+### Final Verified Results (19 Dec 2026)
+- **Toolchain & SDKs**:
+  - Node.js `v26.15.1` LTS ("Lithium", npm `11.21.3`) in `~/.local/toolchains/node-v26.15.1-linux-x64` (`.nvmrc`, `.node-version`, `~/.local/bin/*` symlinks updated; `v26.13.1` removed).
+  - Android SDK `37.0` (`platforms/android-37.0`, `build-tools/37.0.0`, `cmdline-tools/latest` `24.0.0`, `platform-tools` `37.0.3`).
+  - AGP `9.5.3` (`android/build.gradle`), Gradle `9.9.4` (`gradle-wrapper.properties`), `compileSdk 37` / `targetSdk 37` (`android/app/build.gradle`).
+- **Dependencies**: All 11 outdated packages upgraded (`npm outdated` empty). `npm audit fix` resolved `semver`; remaining 4 moderate advisories are upstream `css-what` via `svgo` inside `astro` (no non-breaking fix yet; would force downgrade to `astro@5.15.9`).
+- **Tests (`npm test`)**: Fixed Vitest 5.1.2 + jsdom 31.3.0 `pool: 'threads'` teardown race (`ReferenceError: window is not defined` in `react-dom` scheduler) by switching to `pool: 'forks'` in `vitest.config.ts`. Result: **59/59 test files passed, 1,051/1,051 tests passed, 0 errors**.
+- **Typecheck (`npm run typecheck`)**: `astro sync && tsc --noEmit` -> `EXIT=0`.
+- **Builds & Self-Checks**:
+  - Root (`/`): `30 page(s) built in 1.95s`, perf total `6,579.5 KB` gzip (worst `/careers-employment/` @ `335.0 KB`), `server:check OK`.
+  - Subpath (`VITE_BASE=/PersonalFinanceToolkit/`): `30 page(s) built in 2.04s`, perf total `6,588.1 KB` gzip (worst `/careers-employment/` @ `335.3 KB`), `server:check OK`.
+- **Android APK (`npm run android:build`)**: `BUILD SUCCESSFUL in 45s` (`versionCode 71500`, `versionName 7.15.0`, `compileSdkVersion 37`, `targetSdkVersion 37`, APK Signature Scheme v2 & v3 verified). Superseded `android/AusFinTools-v7.14.0.apk` replaced by `android/AusFinTools-v7.15.0.apk` (`8.6M`).

@@ -23,7 +23,7 @@ const AGE_JOURNEY_STEPS: AgeJourneyStep[] = [
     emoji: '🍔',
     Icon: Briefcase,
     hourlyRate: '13.90',
-    milestones: ['First casual shifts (~8 hrs/wk)', 'Build a $500 Mojo buffer in 5.80% HISA'],
+    milestones: ['First casual shifts (~8 hrs/wk)', 'Build a $500 Mojo buffer in 6.25% HISA'],
     tag: '100% Tax-Free',
     href: '/teen-budgeting?age=15',
   },

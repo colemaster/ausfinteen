@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
  *
  * Math (monthly compounding, end-of-month deposits):
  * - Early starter: deposit starts at age 15.
- *   5.80% p.a. nominal (HISA) from 15–18, then 8% p.a. nominal (ETFs) 18–60.
+ *   6.25% p.a. nominal (HISA) from 15–18, then 8% p.a. nominal (ETFs) 18–60.
  * - Late starter: deposit (2× the early starter amount) starts at age 25.
  *   8% p.a. nominal, monthly compounding.
  * - Monthly rate = annual / 12. Illustrative only.
@@ -21,7 +21,7 @@ const START_AGE = 15;
 const HISA_END_AGE = 18;
 const LATE_START_AGE = 25;
 const END_AGE = 60;
-const HISA_ANNUAL = 0.058;
+const HISA_ANNUAL = 0.0625;
 const ETF_ANNUAL = 0.08;
 const WEEKS_PER_YEAR = 52;
 const MONTHS_PER_YEAR = 12;
@@ -622,7 +622,7 @@ export function CompoundRocket(): React.JSX.Element {
       {/* Footer CTA & Notice */}
       <div className="mt-4 flex flex-col gap-3 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[11px] leading-relaxed text-muted-foreground max-w-sm">
-          5.80% HISA from 15–18, then 8% broad-market index ETFs (ASX 200 / S&amp;P 500 historic baseline). Not personal financial advice.
+          6.25% HISA from 15–18, then 8% broad-market index ETFs (ASX 200 / S&amp;P 500 historic baseline). Not personal financial advice.
         </p>
         <Link
           to="/investing-shares"

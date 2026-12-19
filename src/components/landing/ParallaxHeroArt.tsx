@@ -52,7 +52,7 @@ export function ParallaxHeroArt(): ReactElement {
         style={{ '--float-y': '6px', '--float-duration': '5.2s' } as React.CSSProperties}
       >
         <TrendingUp className="h-3.5 w-3.5" />
-        <span>5.80% Youth HISA</span>
+        <span>6.25% Youth HISA</span>
       </div>
 
       {/* Main Holographic Tilt Card — now wrapped in a decorative frame */}

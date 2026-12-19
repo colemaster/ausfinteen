@@ -93,7 +93,7 @@ describe('Landing Page Cyber-Finance Hero Visuals & Widgets', () => {
 
       expect(top5.length).toBe(5);
       expect(top5[0].bank).toContain('BOQ');
-      expect(top5[0].maxRate).toBe(5.80);
+      expect(top5[0].maxRate).toBe(6.25);
       expect(top5[0].baseRate).toBe(0.05);
     });
 

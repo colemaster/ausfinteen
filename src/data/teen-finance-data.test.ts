@@ -402,11 +402,11 @@ describe('Teen Finance Reference Data & 500+ Web Sources', () => {
       expect(TEEN_SAVINGS_ACCOUNTS.length).toBeGreaterThanOrEqual(10);
 
       const topRate = Math.max(...TEEN_SAVINGS_ACCOUNTS.map(a => a.maxRate));
-      expect(topRate).toBeGreaterThanOrEqual(5.80);
+      expect(topRate).toBeGreaterThanOrEqual(6.25);
 
       const boq = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('BOQ'));
       expect(boq).toBeDefined();
-      expect(boq?.maxRate).toBe(5.80);
+      expect(boq?.maxRate).toBe(6.25);
       expect(boq?.conditions).toContain('WAIVED');
       expect(boq?.maxAge).toBe(35);
 
@@ -425,7 +425,7 @@ describe('Teen Finance Reference Data & 500+ Web Sources', () => {
     it('verifies specific parameters for core youth HISA products', () => {
       // BOQ Future Saver (up to 35yo, waived under 18)
       const boq = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('BOQ'));
-      expect(boq?.maxRate).toBe(5.80);
+      expect(boq?.maxRate).toBe(6.25);
       expect(boq?.baseRate).toBe(0.05);
       expect(boq?.minAge).toBe(14);
       expect(boq?.maxAge).toBe(35);
@@ -433,41 +433,41 @@ describe('Teen Finance Reference Data & 500+ Web Sources', () => {
 
       // Newcastle Permanent Smart Saver (Under 25s)
       const newcastle = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('Newcastle'));
-      expect(newcastle?.maxRate).toBe(5.75);
+      expect(newcastle?.maxRate).toBe(5.60);
       expect(newcastle?.maxAge).toBe(25);
       expect(newcastle?.requiresBalanceGrowth).toBe(true);
       expect(newcastle?.canOpenIndependentlyAt15).toBe(true);
 
       // Great Southern Bank Youth eSaver (Condition-Free up to $5,000)
       const gsb = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('Great Southern Bank'));
-      expect(gsb?.maxRate).toBe(5.50);
-      expect(gsb?.baseRate).toBe(5.50);
+      expect(gsb?.maxRate).toBe(6.00);
+      expect(gsb?.baseRate).toBe(6.00);
       expect(gsb?.minMonthlyDeposit).toBe(0);
       expect(gsb?.maxBalanceCap).toBe(5000);
 
-      // Macquarie Bank Savings Account (flat 5.00%, open from 12yo independently)
+      // Macquarie Bank Savings Account (5.50% ongoing up to $250k, open from 12yo independently)
       const macquarie = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('Macquarie'));
-      expect(macquarie?.maxRate).toBe(5.00);
-      expect(macquarie?.baseRate).toBe(5.00);
+      expect(macquarie?.maxRate).toBe(5.50);
+      expect(macquarie?.baseRate).toBe(5.50);
       expect(macquarie?.minAge).toBe(12);
       expect(macquarie?.canOpenIndependentlyAt15).toBe(true);
       expect(macquarie?.requiresParentUnder16).toBe(false);
 
       // Westpac Bump (Under 18) and Westpac Life Spend & Save (18–40)
       const bump = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('Bump'));
-      expect(bump?.maxRate).toBe(5.05);
+      expect(bump?.maxRate).toBe(5.55);
       expect(bump?.maxAge).toBe(17);
       expect(bump?.canOpenIndependentlyAt15).toBe(true);
 
       const westpacLife = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('Westpac Life'));
-      expect(westpacLife?.maxRate).toBe(5.75);
+      expect(westpacLife?.maxRate).toBe(6.20);
       expect(westpacLife?.minAge).toBe(18);
       expect(westpacLife?.maxAge).toBe(40);
       expect(westpacLife?.minCardPurchases).toBe(20);
 
-      // ING Savings Maximiser
+      // ING Savings Maximiser (closed to new applicants 1 Dec 2026)
       const ing = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('ING'));
-      expect(ing?.maxRate).toBe(5.50);
+      expect(ing?.maxRate).toBe(6.00);
       expect(ing?.minMonthlyDeposit).toBe(1000);
       expect(ing?.minCardPurchases).toBe(5);
     });

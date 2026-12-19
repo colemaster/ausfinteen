@@ -7,7 +7,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     css: false,
-    pool: 'threads',
+    pool: 'forks',
     deps: {
       optimizer: {
         client: {

@@ -151,7 +151,7 @@ describe('evaluateAccountQualification', () => {
   const ing = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('ING'))!;
   const westpacSpendSave = TEEN_SAVINGS_ACCOUNTS.find(a => a.bank.includes('Westpac Life'))!;
 
-  it('verifies BOQ Future Saver gives 5.80% under 18 waiver without deposit or card hurdles at age 15', () => {
+  it('verifies BOQ Future Saver gives 6.25% under 18 waiver without deposit or card hurdles at age 15', () => {
     const habits = {
       monthlyDeposit: 0,
       monthlyDebitCardPurchases: 0,
@@ -161,7 +161,7 @@ describe('evaluateAccountQualification', () => {
     };
     const evalRes = evaluateAccountQualification(boq, habits, 2000);
     expect(evalRes.qualifies).toBe(true);
-    expect(evalRes.effectiveRate).toBe(5.80);
+    expect(evalRes.effectiveRate).toBe(6.25);
     expect(evalRes.hasWaiverApplied).toBe(true);
     expect(evalRes.hasZeroAccountFees).toBe(true);
   });
@@ -192,7 +192,7 @@ describe('evaluateAccountQualification', () => {
     };
     const evalRes = evaluateAccountQualification(newcastle, habits, 3000);
     expect(evalRes.qualifies).toBe(true);
-    expect(evalRes.effectiveRate).toBe(5.75);
+    expect(evalRes.effectiveRate).toBe(5.60);
     expect(evalRes.hasZeroAccountFees).toBe(true);
   });
 
@@ -209,7 +209,7 @@ describe('evaluateAccountQualification', () => {
     expect(evalRes.effectiveRate).toBe(0.05);
   });
 
-  it('verifies Great Southern Bank Youth eSaver gives 5.50% unconditionally up to age 17', () => {
+  it('verifies Great Southern Bank Youth eSaver gives 6.00% unconditionally up to age 17', () => {
     const habits = {
       monthlyDeposit: 0,
       monthlyDebitCardPurchases: 0,
@@ -219,7 +219,7 @@ describe('evaluateAccountQualification', () => {
     };
     const evalRes = evaluateAccountQualification(gsb, habits, 1500);
     expect(evalRes.qualifies).toBe(true);
-    expect(evalRes.effectiveRate).toBe(5.50);
+    expect(evalRes.effectiveRate).toBe(6.00);
   });
 
   it('evaluates ING Savings Maximiser requiring $1,000 deposit and 5 card purchases', () => {
@@ -243,7 +243,7 @@ describe('evaluateAccountQualification', () => {
     };
     const goodRes = evaluateAccountQualification(ing, goodHabits, 1000);
     expect(goodRes.qualifies).toBe(true);
-    expect(goodRes.effectiveRate).toBe(5.50);
+    expect(goodRes.effectiveRate).toBe(6.00);
   });
 
   it('enforces age boundary on Westpac Spend & Save (18-40 only)', () => {
@@ -261,7 +261,7 @@ describe('evaluateAccountQualification', () => {
     const adultHabits = { ...teenHabits, userAge: 19 };
     const adultRes = evaluateAccountQualification(westpacSpendSave, adultHabits, 1000);
     expect(adultRes.qualifies).toBe(true);
-    expect(adultRes.effectiveRate).toBe(5.75);
+    expect(adultRes.effectiveRate).toBe(6.20);
   });
 
   it('confirms all accounts have $0 account keeping fees', () => {

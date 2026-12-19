@@ -157,14 +157,14 @@ const CALCULATORS_LIST: CalcCard[] = [
   },
   {
     id: 'interest-products',
-    title: '5.0%+ Youth HISA & Bonus Interest Finder',
+    title: '5.5%+ Youth HISA & Bonus Interest Finder',
     category: 'investing',
     badge: 'APRA $250k Protected',
     badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-    description: 'Compare top Australian high-interest youth savings accounts (5.0%–5.75% p.a.) and verify monthly deposit bonus conditions.',
+    description: 'Compare top Australian high-interest youth savings accounts (5.5%–6.25% p.a.) and verify monthly deposit bonus conditions.',
     route: '/interest-products',
     icon: TrendingUp,
-    stats: '5.0%-5.75% p.a. • $250k FCS guarantee',
+    stats: '5.5%-6.25% p.a. • $250k FCS guarantee',
   },
   {
     id: 'spending-saving',

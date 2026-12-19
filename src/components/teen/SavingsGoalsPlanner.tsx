@@ -125,14 +125,16 @@ const PRESET_GOALS: GoalPreset[] = [
 ];
 
 const POPULAR_RATES = [
-  { label: 'BOQ Future Saver (5.80%)', rate: 5.80 },
-  { label: 'Newcastle Perm (5.75%)', rate: 5.75 },
-  { label: 'Great Southern Bank (5.50%)', rate: 5.50 },
-  { label: 'ING Youth Saver (5.50%)', rate: 5.50 },
-  { label: 'Up Bank Savers (5.35%)', rate: 5.35 },
-  { label: 'ANZ Plus (5.10%)', rate: 5.10 },
-  { label: 'CommBank Youthsaver (5.05%)', rate: 5.05 },
-  { label: 'Westpac Bump (5.05%)', rate: 5.05 },
+  { label: 'BOQ Future Saver (6.25%)', rate: 6.25 },
+  { label: 'Westpac Life 18–40 (6.20%)', rate: 6.20 },
+  { label: 'Great Southern Bank (6.00%)', rate: 6.00 },
+  { label: 'Up Bank Savers (5.85%)', rate: 5.85 },
+  { label: 'AMP Bank GO Save (5.75%)', rate: 5.75 },
+  { label: 'Newcastle Perm (5.60%)', rate: 5.60 },
+  { label: 'ANZ Plus (5.60%)', rate: 5.60 },
+  { label: 'CommBank Youthsaver (5.55%)', rate: 5.55 },
+  { label: 'Westpac Bump (5.55%)', rate: 5.55 },
+  { label: 'Macquarie Bank (5.50%)', rate: 5.50 },
 ];
 
 const MODERN_AWARD_WAGES = [

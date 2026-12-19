@@ -299,14 +299,14 @@ export interface TeenSavingsAccount {
 
 /** 
  * High Yield Teen Savings Account Comparison (2026-27 verified rates) 
- * Verified 27 Sept 2026
+ * Verified 19 December 2026
  */
 export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   {
     bank: 'BOQ Future Saver (Under 18 Waiver)',
-    maxRate: 5.80,
+    maxRate: 6.25,
     baseRate: 0.05,
-    conditions: 'For ages 14–17: Criteria WAIVED! Automatic 5.80% p.a. without deposit or card transaction hurdles up to $50,000. For ages 18–35: Deposit $1,000+ from external bank + make 5+ settled card transactions each month.',
+    conditions: 'For ages 14–17: Criteria WAIVED! Automatic 6.25% p.a. without deposit or card transaction hurdles up to $50,000. For ages 18–35: Deposit $1,000+ from external bank + make 5+ settled card transactions each month.',
     maxAge: 35,
     minAge: 14,
     bestFor: 'Top rate for 14–17 year olds with >$5k wanting zero monthly hurdles (and young adults up to 35yo)',
@@ -321,7 +321,7 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'Newcastle Permanent Smart Saver (Under 25s)',
-    maxRate: 5.75,
+    maxRate: 5.60,
     baseRate: 0.05,
     conditions: 'Grow balance by any amount (excluding interest) + ≤2 withdrawals per calendar month (up to $50k). Open online independently from age 14.',
     maxAge: 25,
@@ -339,9 +339,9 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'Great Southern Bank Youth eSaver',
-    maxRate: 5.50,
-    baseRate: 5.50,
-    conditions: '100% condition-free: flat 5.50% p.a. on balances up to $5,000 (1.00% above $5k). No monthly deposit or card transaction hurdles.',
+    maxRate: 6.00,
+    baseRate: 6.00,
+    conditions: '100% condition-free: flat 6.00% p.a. on balances up to $5,000 (1.25% above $5k). No monthly deposit or card transaction hurdles.',
     maxAge: 17,
     minAge: 0,
     bestFor: 'Best starter account for balances up to $5,000 with 0 conditions',
@@ -355,13 +355,13 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
     accountFeeMonthly: 0,
   },
   {
-    bank: 'ING Savings Maximiser (Orange Everyday Youth)',
-    maxRate: 5.50,
+    bank: 'ING Savings Maximiser (Existing Holders)',
+    maxRate: 6.00,
     baseRate: 0.01,
-    conditions: 'Deposit $1,000+ from external bank + 5 settled card purchases + grow balance (up to $100k; note: ING requires applicants to be 18+ for new accounts; existing Orange Everyday Youth holders grandfathered)',
+    conditions: 'Deposit $1,000+ from external bank + 5 settled card purchases + grow balance (up to $100k; closed to new applications from 1 Dec 2026 — existing holders grandfathered)',
     maxAge: 99,
     minAge: 18,
-    bestFor: 'High $100k balance limit for working young adults with regular paychecks',
+    bestFor: 'Existing holders earning 6.00% p.a. on balances up to $100k with regular paychecks',
     canOpenIndependentlyAt15: false,
     requiresParentUnder16: true,
     hasCardlessOption: false,
@@ -373,9 +373,9 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'AMP Bank GO Save (No Conditions)',
-    maxRate: 5.25,
-    baseRate: 5.25,
-    conditions: 'Zero conditions — 5.25% to $50k, then 4.75% to $250k (tiers narrowed Aug 2026; was 5.10% to $500k)',
+    maxRate: 5.75,
+    baseRate: 5.75,
+    conditions: 'Zero conditions — 5.75% to $50k, then 5.25% to $250k, then 4.75% to $5m (effective 9 Nov 2026)',
     maxAge: 99,
     minAge: 13,
     bestFor: 'Unconditional rate for balances up to $50k',
@@ -390,7 +390,7 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'ANZ Plus (Growth Saver)',
-    maxRate: 5.10,
+    maxRate: 5.60,
     baseRate: 0.10,
     conditions: 'Grow balance by $100+ in the calendar month (excluding interest) on balances up to $250k',
     maxAge: 99,
@@ -407,9 +407,9 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'Westpac Bump Savings',
-    maxRate: 5.05,
+    maxRate: 5.55,
     baseRate: 1.75,
-    conditions: 'Grow balance each month + 1 deposit, balance >$0 (3.30% bonus, up to $30k)',
+    conditions: 'Grow balance each month + 1 deposit, balance >$0 (3.80% bonus, up to $30k)',
     maxAge: 17,
     minAge: 0,
     bestFor: 'Big Four bank branch access, cash deposit Smart ATMs, 1.75% base rate',
@@ -424,9 +424,9 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'Westpac Life (18–40 Spend & Save)',
-    maxRate: 5.75,
+    maxRate: 6.20,
     baseRate: 0.10,
-    conditions: 'Grow balance month-on-month + ≥1 deposit + 20 settled debit purchases per month (up to $150k for ages 18–40; otherwise standard 5.00% rate)',
+    conditions: 'Grow balance month-on-month + ≥1 deposit + 20 settled debit purchases per month (up to $150k for ages 18–40; 5.40% std bonus + 0.70% Spend&Save = 6.20%, otherwise standard 5.50% rate)',
     maxAge: 40,
     minAge: 18,
     bestFor: 'Top Big Four rate once you turn 18 and can hit the 20 monthly card-spend hurdle (available up to 40yo)',
@@ -441,9 +441,9 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'CommBank Youthsaver',
-    maxRate: 5.05,
-    baseRate: 2.15,
-    conditions: 'Deposit ≥$0.01 and ensure closing balance is higher than opening balance (up to $50k)',
+    maxRate: 5.55,
+    baseRate: 2.55,
+    conditions: 'Deposit ≥$0.01 and ensure closing balance is higher than opening balance (3.00% bonus, up to $50k)',
     maxAge: 17,
     minAge: 0,
     bestFor: 'Australia’s #1 teen banking app with NameCheck scam protection',
@@ -458,7 +458,7 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'Up Bank (Savers)',
-    maxRate: 5.35,
+    maxRate: 5.85,
     baseRate: 0.00,
     conditions: 'Make 5 settled card purchases per month and make no withdrawal from that Saver (balances up to $250k combined across Savers; Flow fallback 2.00%)',
     maxAge: 99,
@@ -476,12 +476,12 @@ export const TEEN_SAVINGS_ACCOUNTS: TeenSavingsAccount[] = [
   },
   {
     bank: 'Macquarie Bank Savings Account',
-    maxRate: 5.00,
-    baseRate: 5.00,
-    conditions: 'Zero conditions — flat 5.00% ongoing to $2m. Minors 12+ can apply independently online via Macquarie app/portal with $0 fees. Earns 5.00% on everyday spending balance too!',
+    maxRate: 5.50,
+    baseRate: 5.50,
+    conditions: 'Zero conditions — ongoing 5.50% to $250k (5.30% $250k–$2m, 4.85% above $2m; effective 19 Nov 2026). Minors 12+ can apply independently online via Macquarie app/portal with $0 fees!',
     maxAge: 99,
     minAge: 12,
-    bestFor: 'Earn 5.00% on spending account, $0 international fees, refunds all domestic ATM fees (open independently from 12yo)',
+    bestFor: 'Earn 5.50% unconditional up to $250k, $0 international fees, refunds all domestic ATM fees (open independently from 12yo)',
     canOpenIndependentlyAt15: true,
     requiresParentUnder16: false,
     hasCardlessOption: true,

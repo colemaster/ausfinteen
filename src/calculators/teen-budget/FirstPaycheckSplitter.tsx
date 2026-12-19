@@ -432,7 +432,7 @@ export function FirstPaycheckSplitter() {
               <div>
                 <span className="font-bold block mb-0.5">The Teen Living-At-Home Wealth Advantage:</span>
                 {weeklyGrow > 0 ? (
-                  <>Because you have $0 rent and $0 electricity bills, inverting the traditional adult budget gives you massive wealth momentum! Saving 50% puts <strong className="font-mono">${weeklyGrow.toFixed(2)}/wk (${yearlyGrow.toLocaleString('en-AU', { maximumFractionDigits: 0 })}/year)</strong> directly into high-interest savings (BOQ 5.80% or Newcastle Perm 5.75%), funding a $5,000 cash car in under 2 years!</>
+                  <>Because you have $0 rent and $0 electricity bills, inverting the traditional adult budget gives you massive wealth momentum! Saving 50% puts <strong className="font-mono">${weeklyGrow.toFixed(2)}/wk (${yearlyGrow.toLocaleString('en-AU', { maximumFractionDigits: 0 })}/year)</strong> directly into high-interest savings (BOQ 6.25% or Great Southern Bank 6.00%), funding a $5,000 cash car in under 2 years!</>
                 ) : (
                   <>Enter your paycheck amount above to see your 50% high-yield savings momentum and car fund timeline!</>
                 )}

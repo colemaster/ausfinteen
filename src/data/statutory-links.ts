@@ -220,10 +220,10 @@ export const STATUTORY_LINKS: Record<string, WebLink> = {
     "description": "iShares ETFs (IVV, IOZ) with fund performance, holdings and distribution history."
   },
   "boq_future_saver_youth": {
-    "title": "BOQ: Future Saver Account (5.80% p.a. for Ages 14–35)",
+    "title": "BOQ: Future Saver Account (6.25% p.a. for Ages 14–35)",
     "url": "https://www.boq.com.au/personal/banking/savings-and-term-deposits/future-saver-account",
     "source": "Bank",
-    "description": "Market-leading youth savings rate (5.80% p.a. up to $50k) with deposit and card hurdles automatically WAIVED for ages 14–17."
+    "description": "Market-leading youth savings rate (6.25% p.a. up to $50k) with deposit and card hurdles automatically WAIVED for ages 14–17."
   },
   "etfinfo": {
     "title": "ASX: ETF Course & Information Hub",
@@ -633,10 +633,10 @@ export const STATUTORY_LINKS: Record<string, WebLink> = {
     "description": "UniSQ undergraduate degrees #1 in Australia for graduate starting salaries."
   },
   "up_bank_saver": {
-    "title": "Up Bank: Saver Account (5.00% p.a.)",
+    "title": "Up Bank: Saver Account (5.85% p.a. Grow)",
     "url": "https://up.com.au/features/savers/",
     "source": "Bank",
-    "description": "Next-gen digital banking for ages 16+ paying 5.00% p.a. with automated roundups and 5 monthly debit purchases."
+    "description": "Next-gen digital banking for ages 16+ paying 5.85% p.a. Grow (2.00% Flow) with automated roundups and 5 monthly debit purchases."
   },
   "uq_study": {
     "title": "The University of Queensland: Study & Degrees",
@@ -657,10 +657,10 @@ export const STATUTORY_LINKS: Record<string, WebLink> = {
     "description": "Official Victoria practice road rules knowledge test to study before sitting the Learner Permit test at 16."
   },
   "westpac_bump_saver": {
-    "title": "Westpac: Bump Savings Account (5.05% p.a.)",
+    "title": "Westpac: Bump Savings Account (5.55% p.a.)",
     "url": "https://www.westpac.com.au/personal-banking/bank-accounts/savings-accounts/bump/",
     "source": "Bank",
-    "description": "Youth savings account for ages 0–17 paying 5.05% p.a. with 1.75% base rate protection and Smart ATM cash deposits."
+    "description": "Youth savings account for ages 0–17 paying 5.55% p.a. with 1.75% base rate protection and Smart ATM cash deposits."
   },
   "transportnsw_child_youth": {
     "title": "Transport for NSW: Child & Youth Concession Opal",

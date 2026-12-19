@@ -190,7 +190,7 @@ export function Hero15yo({ children }: Hero15yoProps) {
                 </div>
               </DecorativeFrame>
               <p className="mt-2 text-xs text-muted-foreground">
-                Instant search: try “TFN”, “penalty rates”, “HISA 5.80%”, or “first car budget”.
+                Instant search: try “TFN”, “penalty rates”, “HISA 6.25%”, or “first car budget”.
               </p>
             </div>
           </div>

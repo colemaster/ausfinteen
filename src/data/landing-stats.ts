@@ -8,7 +8,7 @@ export const LANDING_STATS = {
   guideCount: 192,
   feeFreeCount: 35,
   atarCutoffCount: 41,
-  topHisaRate: 5.80,
+  topHisaRate: 6.25,
   sgPercent: 12.0,
   helpThreshold: 69528,
   flatFareCents: 50,

@@ -205,10 +205,10 @@ describe('src/data/constants.ts — Statutory Indexation, Deductions & Student L
   });
 
   describe('Macroeconomic & Investment Benchmarks', () => {
-    it('verifies RBA cash rate target is 4.35%', () => {
-      expect(RBA_CASH_RATE_TARGET).toBe(0.0435);
-      expect(RBA_CASH_RATE_SEPT_2026).toBe(0.0435);
-      expect(RBA_MONETARY_POLICY.currentCashRate).toBe(0.0435);
+    it('verifies RBA cash rate target is 4.85%', () => {
+      expect(RBA_CASH_RATE_TARGET).toBe(0.0485);
+      expect(RBA_CASH_RATE_SEPT_2026).toBe(0.0485);
+      expect(RBA_MONETARY_POLICY.currentCashRate).toBe(0.0485);
     });
 
     it('verifies long-term inflation target midpoint is 2.5% (2.0%–3.0% band)', () => {

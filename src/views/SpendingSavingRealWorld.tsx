@@ -94,7 +94,7 @@ export function SpendingSavingRealWorld() {
           </div>
           <h3 className="font-bold text-foreground">5.0%+ HISA & APRA Guarantee</h3>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            BOQ, Newcastle Perm, and Up offer 5.35%–5.80% high-yield interest, 100% government guaranteed up to $250k under the FCS.
+            BOQ, Great Southern Bank, and Up offer 5.85%–6.25% high-yield interest, 100% government guaranteed up to $250k under the FCS.
           </p>
         </Card>
       </div>

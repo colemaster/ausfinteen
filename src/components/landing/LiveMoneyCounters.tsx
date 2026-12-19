@@ -52,7 +52,7 @@ export function LiveMoneyCounters(): React.JSX.Element {
       statTag: '100% Tax-Free',
     },
     {
-      badge: '5.80% p.a. Youth HISA',
+      badge: '6.25% p.a. Youth HISA',
       icon: PiggyBank,
       color: 'teal',
       label: 'Mojo Buffer in 1 Year',

@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime.BLXQ4ufn.js";import{t}from"./react.CqWuZUWC.js";var n=e(t(),1),r=`AusTeen Money`;function i(e){n.useEffect(()=>{e?document.title=`${e} · ${r}`:document.title=r},[e])}export{i as t};

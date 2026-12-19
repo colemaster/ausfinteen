@@ -1,10 +1,10 @@
 /**
  * AusFinance Suite Service Worker
- * Version: 7.14.0
+ * Version: 7.15.0
  * Provides offline support, aggressive static asset caching, and subpath awareness.
  */
 
-const CACHE_NAME = 'ausfinance-v7.14.0';
+const CACHE_NAME = 'ausfinance-v7.15.0';
 const BASE = new URL('./', self.registration.scope).pathname.replace(/\/$/, '');
 const withBase = (p) => `${BASE}${p}` || '/';
 

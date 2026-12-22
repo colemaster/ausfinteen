@@ -58,12 +58,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * MainActivity for AusTeen Money / AusFinTools (v7.14.0).
+ * MainActivity for AusTeen Money / AusFinTools (v7.16.0).
  *
  * Hosts the complete offline Astro 7 + React 19 application bundle inside a
  * hardware-accelerated Chromium WebView served via a virtual HTTPS origin
  * (https://appassets.androidplatform.net) with native bridges for:
- *  - Android 15/16 Edge-to-Edge WindowInsets & dynamic light/dark system bars
+ *  - Android 15/16/17 Edge-to-Edge WindowInsets & dynamic light/dark system bars
  *  - PDF / Print export via Android PrintManager (window.print())
  *  - CSV download bridge via MediaStore Downloads (AndroidBridge.downloadCsv)
  *  - Native Android Share Sheet (navigator.share & AndroidBridge.shareContent)

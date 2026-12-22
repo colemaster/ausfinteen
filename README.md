@@ -49,7 +49,7 @@ Most open-source finance tools are US-centric. This tool uses:
 - **Sound Design:** Zero-dependency Procedural Web Audio UI Synthesizer
 - **Search:** Fuzzy Search (Fuse.js) + Command Palette (Cmd+K)
 - **Testing:** Vitest 5 + jsdom (1,051 financial engine, data, UI & workflow tests)
-- **Mobile:** Native offline-capable Android WebView app (`android/`, `compileSdk 37`, `targetSdk 37`, AGP 9.5, Gradle 9.9)
+- **Mobile:** Native offline-capable Android WebView app (`android/`, `compileSdk 37.2`, `targetSdk 37`, AGP 9.5, Gradle 9.9)
 - **Hosting:** Static Edge Hosting (GitHub Pages / Vercel / Cloudflare Pages) with automatic sitemap generation (`@astrojs/sitemap`)
 
 ---

@@ -2414,3 +2414,52 @@ Before modifying any code, conducted a full-codebase audit across build/config i
   - Root (`/`): `30 page(s) built in 1.95s`, perf total `6,579.5 KB` gzip (worst `/careers-employment/` @ `335.0 KB`), `server:check OK`.
   - Subpath (`VITE_BASE=/PersonalFinanceToolkit/`): `30 page(s) built in 2.04s`, perf total `6,588.1 KB` gzip (worst `/careers-employment/` @ `335.3 KB`), `server:check OK`.
 - **Android APK (`npm run android:build`)**: `BUILD SUCCESSFUL in 45s` (`versionCode 71500`, `versionName 7.15.0`, `compileSdkVersion 37`, `targetSdkVersion 37`, APK Signature Scheme v2 & v3 verified). Superseded `android/AusFinTools-v7.14.0.apk` replaced by `android/AusFinTools-v7.15.0.apk` (`8.6M`).
+
+
+---
+
+## Session — 22 Dec 2026 (v7.16.0): SDKs, Libraries & Dependencies Refresh
+
+### User Request
+- Update all SDKs, libraries, and dependencies to the latest stable versions.
+
+### Inventory of Updates (verified 22 Dec 2026)
+- **Node.js LTS**: `v26.15.1` (already pinned in `.nvmrc` and `.node-version`; Node 27 is alpha-only). Provision local VM runtime via nvm to `v26.15.1` (npm `11.21.3`).
+- **Android SDK**: Install `platforms;android-37.2` (Android 17 QPR2, `compileSdk` 37 minor API level 2), `build-tools;37.0.0`, update `platform-tools` (`37.0.3`), and update `cmdline-tools;latest` (`24.0`). Keep `targetSdk 37` and `minSdk 26`.
+- **Android Gradle Plugin (`com.android.application`)**: `9.5.3` is already latest stable (`9.6.0-rc01` / `9.7.0-alpha01` are pre-releases).
+- **Gradle**: `9.9.4` is already latest stable; refresh Gradle Wrapper artifacts (`gradlew`, `gradlew.bat`, `gradle-wrapper.jar`) to `9.9.4`.
+- **GitHub Actions (`.github/workflows/deploy.yml`)**: `actions/checkout@v7` (`v7.0.1`), `actions/setup-node@v7` (`v7.2.0`), and `peaceiris/actions-gh-pages@v4` (`v4.1.0`) are already latest majors.
+- **Direct npm Dependencies (6 outdated + transitive lockfile refresh)**:
+  - `@astrojs/react`: `^7.1.10` → `^7.1.11`
+  - `astro`: `^7.5.2` → `^7.5.3`
+  - `lucide-react`: `^1.94.0` → `^1.95.0`
+  - `@vitejs/plugin-react`: `^6.3.1` → `^6.4.0`
+  - `oxc-transform-react`: `^0.163.0` → `^0.164.0`
+  - `vite`: `^8.4.4` → `^8.4.5`
+- **Release Version Bump**: `7.15.0` → `7.16.0` across `package.json`, `package-lock.json`, `public/sw.js`, `android/README.md`, `MainActivity.java` Javadoc, `README.md` (`compileSdk 37.2`), and signed `android/AusFinTools-v7.16.0.apk`.
+- **Note**: Preserve `overrides` for `oxc-transform-react` (no `.npmrc` / `legacy-peer-deps`), preserve `engines.node >=24.22.0`, preserve `vitest.config.ts` `pool: 'forks'`, and never run `npm audit fix --force`.
+
+### Final Verified Results (22 Dec 2026)
+- **Toolchains & SDKs**:
+  - Node.js `v26.15.1` LTS ("Lithium", npm `11.21.3`) provisioned via `/opt/nvm` and linked at `/opt/nvm/current` (matches `.nvmrc` / `.node-version`).
+  - Android SDK `37.2` (`platforms/android-37.2`, Android 17 QPR2), `build-tools/37.0.0`, `platform-tools` `37.0.3`, `cmdline-tools/latest` `24.0.0`.
+  - AGP `9.5.3` (`android/build.gradle`, latest stable), Gradle `9.9.4` (latest stable; wrapper `gradlew`, `gradlew.bat`, `gradle-wrapper.jar`, `gradle-wrapper.properties` refreshed to `9.9.4`).
+  - `android/app/build.gradle`: `compileSdk { version = release(37) { minorApiLevel = 2 } }`, `minSdk 26`, `targetSdk 37`.
+- **Dependencies**:
+  - All 6 outdated direct npm packages upgraded (`@astrojs/react` `^7.1.11`, `astro` `^7.5.3`, `lucide-react` `^1.95.0`, `@vitejs/plugin-react` `^6.4.0`, `oxc-transform-react` `^0.164.0`, `vite` `^8.4.5`).
+  - Lockfile refreshed cleanly (`128` package entry updates, including removing nested duplicate `rolldown@1.4.0`, upgrading `sharp` `0.35.6`, `shiki` `4.8.2`, `@astrojs/react-renderer` `0.1.6`, `@astrojs/vite-plugin-astro` `0.1.8`, `@astrojs/runtime` `0.1.5`, `@rolldown/pluginutils` `1.1.2`, `@reduxjs/toolkit` `2.16.0`, `victory-vendor` `38.2.1`, `@types/node` `26.6.12`, etc.).
+  - `npm ci`: succeeded cleanly (`355 packages` in `17s`, zero peer-dep errors, no `.npmrc`).
+  - `npm outdated`: empty (0 outdated direct packages).
+  - `npm audit`: 5 moderate advisories from the known upstream `css-what` → `css-select` → `svgo` → `astro` → `@astrojs/react` chain (`--force` would downgrade to `astro@5.15.9`; left untouched).
+- **Web Verification**:
+  - `npm run typecheck` (`astro sync && tsc --noEmit`): passed (0 errors).
+  - `npm test`: **59/59 test files passed, 1,051/1,051 tests passed** (`21.56s`).
+  - Root `/` build (`npm run build && npm run perf && npm run server:check`): `30 page(s) built in 4.97s`, total `6,594.2 KB` gzip (worst `/careers-employment/` @ `336.2 KB`, `148.9 KB` blocking), `server:check OK`.
+  - Subpath `VITE_BASE=/PersonalFinanceToolkit/` build (`npm run build && npm run perf && npm run server:check`): `30 page(s) built in 5.23s`, total `6,602.5 KB` gzip (worst `/careers-employment/` @ `336.5 KB`, `149.2 KB` blocking), `server:check OK`.
+- **Android APK Verification (`npm run android:build`)**:
+  - Re-synced root `/` build (`274 files`, `17.43 MB`, `30 page(s) built in 5.36s`) into `android/app/src/main/assets/public/`.
+  - Note: AGP `9.5.3` also auto-installed its default `build-tools/36.0.0` during the build.
+  - Gradle: `BUILD SUCCESSFUL in 44s` (`77 actionable tasks: 72 executed, 5 from cache`).
+  - `aapt2 dump badging`: `package: name='com.ausfintools.app' versionCode='71600' versionName='7.16.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'`, `minSdkVersion:'26'`, `targetSdkVersion:'37'`.
+  - `apksigner verify --verbose`: `Verifies`, APK Signature Scheme `v2: true`, `v3: true`, `Number of signers: 1`.
+  - Superseded `android/AusFinTools-v7.15.0.apk` replaced by `android/AusFinTools-v7.16.0.apk` (`8.6M`; `app-debug.apk` `9.6M`).

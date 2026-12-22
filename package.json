@@ -1,7 +1,7 @@
 {
   "name": "au-personal-finance-tools",
   "private": true,
-  "version": "7.15.0",
+  "version": "7.16.0",
   "description": "Free, open-source, privacy-first suite of Australian personal finance calculators",
   "homepage": "https://github.com/colemaster/ausfinteen",
   "type": "module",
@@ -30,16 +30,16 @@
     "android:build": "npm run android:sync && rm -f android/AusFinTools-v*.apk && cd android && ./gradlew assembleRelease assembleDebug && cp app/build/outputs/apk/release/app-release.apk AusFinTools-v$npm_package_version.apk"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.10",
+    "@astrojs/react": "^7.1.11",
     "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "astro": "^7.5.2",
+    "astro": "^7.5.3",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fuse.js": "^7.5.0",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.95.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-is": "^19.3.1",
@@ -61,14 +61,14 @@
     "@types/canvas-confetti": "^1.9.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/ui": "^5.1.2",
     "jsdom": "^31.3.0",
-    "oxc-transform-react": "^0.163.0",
+    "oxc-transform-react": "^0.164.0",
     "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }

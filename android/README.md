@@ -1,4 +1,4 @@
-# AusTeen Money / AusFinTools — Android App (`v7.15.0`)
+# AusTeen Money / AusFinTools — Android App (`v7.16.0`)
 
 Full-featured, 100% offline-capable native Android application for **AusTeen Money / AusFinTools** (`com.ausfintools.app`), bundling all Astro static pages, Mandy Money modules, interactive React 19 calculators, the **15-Year-Old QLD (Brisbane) High School Student First-Job Deep Analysis**, 101 QLD high schools, 9 SEQ universities, and 548+ statutory references.
 
@@ -7,16 +7,16 @@ Full-featured, 100% offline-capable native Android application for **AusTeen Mon
 ## 📦 Ready-to-Install APKs
 
 - **Signed Release APK (Recommended for Phone/Tablet Installation)**:
-  - [`android/AusFinTools-v7.15.0.apk`](./AusFinTools-v7.15.0.apk)
+  - [`android/AusFinTools-v7.16.0.apk`](./AusFinTools-v7.16.0.apk)
   - [`android/app/build/outputs/apk/release/app-release.apk`](./app/build/outputs/apk/release/app-release.apk)
 - **Debug APK (For Emulator / USB Debugging)**:
   - [`android/app/build/outputs/apk/debug/app-debug.apk`](./app/build/outputs/apk/debug/app-debug.apk)
 
 ### How to Install on Your Android Device
-1. **Direct Sideload**: Copy `AusFinTools-v7.15.0.apk` to your Android phone or tablet (via Google Drive, USB cable, AirDrop/Quick Share, or email) and tap the file to install.
+1. **Direct Sideload**: Copy `AusFinTools-v7.16.0.apk` to your Android phone or tablet (via Google Drive, USB cable, AirDrop/Quick Share, or email) and tap the file to install.
 2. **Via ADB**:
    ```bash
-   adb install -r android/AusFinTools-v7.15.0.apk
+   adb install -r android/AusFinTools-v7.16.0.apk
    ```
 
 ---

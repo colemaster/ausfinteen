@@ -1,12 +1,29 @@
-import { moneyAndYouModule as moduleData } from '@/data/modules/money-and-you';
-import { TopicGuideAccordion } from '@/components/shared/TopicGuideAccordion';
-import { FifteenYearOldRoadmap } from '@/components/teen/FifteenYearOldRoadmap';
+import { lazy, Suspense } from 'react';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 import { MoneyMindsetQuiz } from '@/components/shared/MoneyMindsetQuiz';
 import { ModulePrevNext } from '@/components/shared/ModulePrevNext';
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
 import { Badge } from '@/components/ui/Badge';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { usePageTitle } from '@/hooks/usePageTitle';
+
+const FifteenYearOldRoadmap = lazy(() =>
+  import('@/components/teen/FifteenYearOldRoadmap').then((m) => ({ default: m.FifteenYearOldRoadmap })),
+);
+const MoneyAndYouTopics = lazy(() =>
+  Promise.all([
+    import('@/data/modules/money-and-you'),
+    import('@/components/shared/TopicGuideAccordion'),
+  ]).then(([dataMod, accMod]) => ({
+    default: () => (
+      <accMod.TopicGuideAccordion
+        topics={dataMod.moneyAndYouModule.topics}
+        title="Money & You Q&A Library"
+      />
+    ),
+  })),
+);
+const FALLBACK = <div className="h-40 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
 
 export function MoneyAndYou() {
   usePageTitle('Money & You · Mindset & Identity');
@@ -18,13 +35,13 @@ export function MoneyAndYou() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <div className="flex items-center gap-3 mb-1">
-              <span className="text-4xl" aria-hidden="true">{moduleData.emoji}</span>
+              <span className="text-4xl" aria-hidden="true">🤠</span>
               <Badge variant="warning" className="text-xs font-bold uppercase tracking-wider">
                 Module 1 • Money Psychology & Identity
               </Badge>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-              {moduleData.title}
+              Money & You
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
               Master your money mindset, defeat Gen Z doom spending, evaluate finfluencers under ASIC INFO 269, crush peer pressure with proven scripts, and protect your mental health with an emergency Mojo buffer.
@@ -43,15 +60,16 @@ export function MoneyAndYou() {
         </div>
       </div>
 
-      {/* 15-Year-Old Australian Independence Roadmap */}
-      <FifteenYearOldRoadmap />
+      <ClientOnly><Suspense fallback={FALLBACK}>
+        <FifteenYearOldRoadmap />
+      </Suspense></ClientOnly>
 
-      {/* Interactive Money Mindset Quiz */}
       <MoneyMindsetQuiz />
 
-      {/* Topic Accordion */}
       <div className="calculator-section">
-        <TopicGuideAccordion topics={moduleData.topics} title="Money & You Q&A Library" />
+        <ClientOnly><Suspense fallback={FALLBACK}>
+          <MoneyAndYouTopics />
+        </Suspense></ClientOnly>
       </div>
 
       <ModulePrevNext currentId="money-and-you" />

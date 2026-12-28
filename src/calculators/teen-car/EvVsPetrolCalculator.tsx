@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { green_vehicle_guide as __lnk_green_vehicle_guide, ev_council as __lnk_ev_council, racq_fuel as __lnk_racq_fuel } from '@/data/links/cars-driving';
 import { EV_VS_PETROL_DEFAULTS } from '@/data/car-data';
 import { evVsPetrolRunningCost } from './engine';
 import { Zap, Fuel, Sparkles } from 'lucide-react';
@@ -455,9 +455,9 @@ export function EvVsPetrolCalculator() {
       />
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.green_vehicle_guide} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ev_council} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.racq_fuel} />
+        <WebReferenceLink link={__lnk_green_vehicle_guide} />
+        <WebReferenceLink link={__lnk_ev_council} />
+        <WebReferenceLink link={__lnk_racq_fuel} />
       </div>
     </Card>
   );

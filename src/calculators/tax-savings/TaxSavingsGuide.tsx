@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Tabs } from '../../components/ui/Tabs';
 import { Assumptions } from '../../components/shared/Assumptions';
 import { Disclaimer } from '../../components/shared/Disclaimer';
 import { AboutCalc } from '../../components/shared/AboutCalc';
 import { SuperSalarySacrifice } from './SuperSalarySacrifice';
-import { DebtRecyclingTax } from './DebtRecyclingTax';
-import { NegativeGearing } from './NegativeGearing';
-import { TaxBracketVis } from './TaxBracketVis';
 import { usePortfolio } from '../../context/PortfolioContext';
+
+const DebtRecyclingTax = lazy(() => import('./DebtRecyclingTax').then((m) => ({ default: m.DebtRecyclingTax })));
+const NegativeGearing = lazy(() => import('./NegativeGearing').then((m) => ({ default: m.NegativeGearing })));
+const TaxBracketVis = lazy(() => import('./TaxBracketVis').then((m) => ({ default: m.TaxBracketVis })));
+const TAB_FALLBACK = <div className="h-48 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
 
 const TABS = [
   { id: 'super', label: 'Super Sacrifice' },
@@ -107,18 +109,22 @@ export function TaxSavingsGuide() {
             onGrossSalaryChange={setGrossSalaryOverride}
           />
         )}
-        {activeTab === 'dr' && (
-          <DebtRecyclingTax
-            investLoanBal={investLoanBal}
-            onInvestLoanBalChange={setInvestLoanBalOverride}
-            rate={rate}
-            onRateChange={setRateOverride}
-            margTax={margTax}
-            onMargTaxChange={setMargTaxOverride}
-          />
+        {activeTab !== 'super' && (
+          <Suspense fallback={TAB_FALLBACK}>
+            {activeTab === 'dr' && (
+              <DebtRecyclingTax
+                investLoanBal={investLoanBal}
+                onInvestLoanBalChange={setInvestLoanBalOverride}
+                rate={rate}
+                onRateChange={setRateOverride}
+                margTax={margTax}
+                onMargTaxChange={setMargTaxOverride}
+              />
+            )}
+            {activeTab === 'negear' && <NegativeGearing />}
+            {activeTab === 'brackets' && <TaxBracketVis />}
+          </Suspense>
         )}
-        {activeTab === 'negear' && <NegativeGearing />}
-        {activeTab === 'brackets' && <TaxBracketVis />}
       </div>
 
       <Assumptions items={ASSUMPTIONS[activeTab] ?? []} />

@@ -3,7 +3,7 @@ import { ArrowRight, Bus, Check, Sparkles } from 'lucide-react';
 import { SliderControl } from '@/components/ui/SliderControl';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Link } from '@/lib/router';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 /** Flat TransLink fare per trip (AUD). */
 const FLAT_FARE = 0.5;

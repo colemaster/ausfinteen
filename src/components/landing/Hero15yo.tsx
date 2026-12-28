@@ -16,7 +16,7 @@ import { GlowBackground } from '@/components/ui/GlowBackground';
 import { InkBlot } from '@/components/ui/InkBlot';
 import { DecorativeFrame } from '@/components/ui/DecorativeFrame';
 import { useTeenProfile } from '@/context/TeenProfileContext';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 export interface Hero15yoProps {

@@ -1,7 +1,47 @@
 import { useState, useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { STUDENT_DISCOUNTS_AU, OFFICIAL_WEB_LINKS } from '@/data/teen-finance-data';
+import { STUDENT_DISCOUNTS_AU } from '@/data/teen/discounts';
+import type { WebLink } from '@/data/links/types';
+import { translink_50c_fares as __lnk_translink_50c_fares, unidays_au as __lnk_unidays_au, qld_playon_sports_vouchers as __lnk_qld_playon_sports_vouchers } from '@/data/links/brisbane-qld';
+import { transportnsw_child_youth as __lnk_transportnsw_child_youth, ptv_children_students as __lnk_ptv_children_students, transperth_student_smartrider as __lnk_transperth_student_smartrider, adelaidemetro_fares as __lnk_adelaidemetro_fares, student_edge as __lnk_student_edge, studentbeans_au as __lnk_studentbeans_au, apple_education_store as __lnk_apple_education_store, samsung_education_store as __lnk_samsung_education_store, microsoft_365_education as __lnk_microsoft_365_education, github_student_pack as __lnk_github_student_pack, adobe_creative_cloud_students as __lnk_adobe_creative_cloud_students, autodesk_education_software as __lnk_autodesk_education_software, jetbrains_education_licenses as __lnk_jetbrains_education_licenses, figma_education as __lnk_figma_education, jbhifi_education_byod as __lnk_jbhifi_education_byod, spotify_student_au as __lnk_spotify_student_au, youtube_premium_student_au as __lnk_youtube_premium_student_au, prime_student_au as __lnk_prime_student_au, event_cinemas_cinebuzz_students as __lnk_event_cinemas_cinebuzz_students, hoyts_deals_student_edge as __lnk_hoyts_deals_student_edge, boost_mobile_au as __lnk_boost_mobile_au, everyday_mobile_woolworths as __lnk_everyday_mobile_woolworths, optus_student_hub as __lnk_optus_student_hub, vodafone_student_discount as __lnk_vodafone_student_discount, nsw_active_creative_kids as __lnk_nsw_active_creative_kids, vic_get_active_kids as __lnk_vic_get_active_kids, wa_kidsport_vouchers as __lnk_wa_kidsport_vouchers, sa_sports_vouchers as __lnk_sa_sports_vouchers, tas_ticket_to_play as __lnk_tas_ticket_to_play, nt_sport_voucher_scheme as __lnk_nt_sport_voucher_scheme } from '@/data/links/general';
+import { apple_music_student_au as __lnk_apple_music_student_au } from '@/data/links/work-career';
+const DISCOUNT_LINKS: Record<string, WebLink> = {
+  translink_50c_fares: __lnk_translink_50c_fares,
+  transportnsw_child_youth: __lnk_transportnsw_child_youth,
+  ptv_children_students: __lnk_ptv_children_students,
+  transperth_student_smartrider: __lnk_transperth_student_smartrider,
+  adelaidemetro_fares: __lnk_adelaidemetro_fares,
+  student_edge: __lnk_student_edge,
+  unidays_au: __lnk_unidays_au,
+  studentbeans_au: __lnk_studentbeans_au,
+  apple_education_store: __lnk_apple_education_store,
+  samsung_education_store: __lnk_samsung_education_store,
+  microsoft_365_education: __lnk_microsoft_365_education,
+  github_student_pack: __lnk_github_student_pack,
+  adobe_creative_cloud_students: __lnk_adobe_creative_cloud_students,
+  autodesk_education_software: __lnk_autodesk_education_software,
+  jetbrains_education_licenses: __lnk_jetbrains_education_licenses,
+  figma_education: __lnk_figma_education,
+  jbhifi_education_byod: __lnk_jbhifi_education_byod,
+  spotify_student_au: __lnk_spotify_student_au,
+  apple_music_student_au: __lnk_apple_music_student_au,
+  youtube_premium_student_au: __lnk_youtube_premium_student_au,
+  prime_student_au: __lnk_prime_student_au,
+  event_cinemas_cinebuzz_students: __lnk_event_cinemas_cinebuzz_students,
+  hoyts_deals_student_edge: __lnk_hoyts_deals_student_edge,
+  boost_mobile_au: __lnk_boost_mobile_au,
+  everyday_mobile_woolworths: __lnk_everyday_mobile_woolworths,
+  optus_student_hub: __lnk_optus_student_hub,
+  vodafone_student_discount: __lnk_vodafone_student_discount,
+  qld_playon_sports_vouchers: __lnk_qld_playon_sports_vouchers,
+  nsw_active_creative_kids: __lnk_nsw_active_creative_kids,
+  vic_get_active_kids: __lnk_vic_get_active_kids,
+  wa_kidsport_vouchers: __lnk_wa_kidsport_vouchers,
+  sa_sports_vouchers: __lnk_sa_sports_vouchers,
+  tas_ticket_to_play: __lnk_tas_ticket_to_play,
+  nt_sport_voucher_scheme: __lnk_nt_sport_voucher_scheme,
+};
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { Sparkles, CheckCircle2, Circle, Tag, ShoppingBag, Smartphone, Bus, Music, Laptop, Film } from 'lucide-react';
 
@@ -88,7 +128,7 @@ export function StudentDiscountOptimizer() {
         {filteredDiscounts.map(item => {
           const isActivated = activatedDiscounts.includes(item.id);
           const Icon = CATEGORY_ICONS[item.category] || ShoppingBag;
-          const linkObj = OFFICIAL_WEB_LINKS[item.linkKey as keyof typeof OFFICIAL_WEB_LINKS];
+          const linkObj = DISCOUNT_LINKS[item.linkKey];
 
           return (
             <div

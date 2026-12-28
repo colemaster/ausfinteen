@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { runFinancialStressTest, maxSurvivableRate, applyCumulativeScenarios } from './engine';
 import { monthlyRepayment } from '@/utils/financial';
 import { CalculatorActions } from '../../components/shared/CalculatorActions';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
 import {
   ShieldAlert,

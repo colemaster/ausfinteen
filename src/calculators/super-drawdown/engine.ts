@@ -436,22 +436,26 @@ export function simulateDrawdownSequence(
     lumpSumWithdrawal = 0,
   } = params;
 
-  let balance = Math.max(0, params.superBalanceAtRetirement - Math.max(0, lumpSumWithdrawal));
-  const balances: number[] = [];
+  const startBalance = Math.max(0, params.superBalanceAtRetirement - Math.max(0, lumpSumWithdrawal));
+  let balance = startBalance;
+  const balances: number[] = new Array(projectionYears);
+  const inflationFactor = 1 + inflationRate;
+  let targetIncome = desiredAnnualIncome;
 
   for (let i = 0; i < projectionYears; i++) {
     if (balance <= 0) {
-      balances.push(0);
-      continue;
+      balances.fill(0, i);
+      break;
     }
-    const age = retirementAge + i;
-    const targetIncome = desiredAnnualIncome * Math.pow(1 + inflationRate, i);
-    const minRequired = balance * getMinimumDrawdownRate(age);
-    const drawdown = Math.min(balance, Math.max(minRequired, targetIncome));
+    const minRequired = balance * getMinimumDrawdownRate(retirementAge + i);
+    const drawdown = minRequired > targetIncome ? minRequired : targetIncome;
+    const actualDrawdown = drawdown < balance ? drawdown : balance;
+    const afterDrawdown = balance - actualDrawdown;
     const growthRate = annualReturns[i] ?? 0;
-    const earnings = (balance - drawdown) * growthRate;
-    balance = Math.max(0, balance - drawdown + earnings);
-    balances.push(Math.round(balance));
+    const nextBalance = afterDrawdown + afterDrawdown * growthRate;
+    balance = nextBalance > 0 ? nextBalance : 0;
+    balances[i] = Math.round(balance);
+    targetIncome *= inflationFactor;
   }
 
   return balances;
@@ -461,6 +465,9 @@ export function simulateDrawdownSequence(
  * Build a Monte Carlo fan (p10/p25/p50/p75/p90 per year) from many drawdown
  * trajectories — feed the output straight into MonteCarloFanChart.
  *
+ * Uses pre-allocated Float64Array column buffers with native TypedArray.sort()
+ * and hoisted inflation / Schedule 7 factors for fast interactive recomputation.
+ *
  * @param params - Retirement plan parameters
  * @param returnSequences - One array of annual returns per simulation
  */
@@ -468,33 +475,73 @@ export function monteCarloDrawdownFan(
   params: RetirementPlanParams,
   returnSequences: number[][],
 ): PercentileFanPoint[] {
-  if (returnSequences.length === 0) return [];
+  const numSims = returnSequences.length;
+  if (numSims === 0) return [];
 
-  const trajectories = returnSequences.map(seq => simulateDrawdownSequence(params, seq));
-  const years = trajectories[0].length;
-  const fan: PercentileFanPoint[] = [];
+  const {
+    retirementAge,
+    desiredAnnualIncome,
+    inflationRate,
+    projectionYears = Math.max(35, 100 - retirementAge + 1),
+    lumpSumWithdrawal = 0,
+  } = params;
 
+  const startBalance = Math.max(0, params.superBalanceAtRetirement - Math.max(0, lumpSumWithdrawal));
+  const inflationFactor = 1 + inflationRate;
+  const years = projectionYears;
+
+  // Precompute year-indexed target income and minimum drawdown rate once across all sims
+  const targetIncomes = new Float64Array(years);
+  const minRates = new Float64Array(years);
+  let inc = desiredAnnualIncome;
   for (let y = 0; y < years; y++) {
-    const values = trajectories
-      .map(t => t[y] ?? 0)
-      .sort((a, b) => a - b);
-    fan.push({
+    targetIncomes[y] = inc;
+    minRates[y] = getMinimumDrawdownRate(retirementAge + y);
+    inc *= inflationFactor;
+  }
+
+  // Flat column-major buffer [year * numSims + sim] so each year slice sorts in place
+  const columns = new Float64Array(years * numSims);
+  for (let s = 0; s < numSims; s++) {
+    const seq = returnSequences[s];
+    let balance = startBalance;
+    for (let y = 0; y < years; y++) {
+      if (balance <= 0) break; // Remaining entries stay 0 from Float64Array zero-init
+      const minRequired = balance * minRates[y];
+      const target = targetIncomes[y];
+      const drawdown = minRequired > target ? minRequired : target;
+      const actualDrawdown = drawdown < balance ? drawdown : balance;
+      const afterDrawdown = balance - actualDrawdown;
+      const growthRate = seq[y] ?? 0;
+      const next = afterDrawdown + afterDrawdown * growthRate;
+      balance = next > 0 ? next : 0;
+      columns[y * numSims + s] = Math.round(balance);
+    }
+  }
+
+  const fan: PercentileFanPoint[] = new Array(years);
+  for (let y = 0; y < years; y++) {
+    const offset = y * numSims;
+    const col = columns.subarray(offset, offset + numSims);
+    col.sort();
+    fan[y] = {
       year: y + 1,
-      p10: percentile(values, 0.10),
-      p25: percentile(values, 0.25),
-      p50: percentile(values, 0.50),
-      p75: percentile(values, 0.75),
-      p90: percentile(values, 0.90),
-    });
+      p10: percentileTyped(col, 0.10),
+      p25: percentileTyped(col, 0.25),
+      p50: percentileTyped(col, 0.50),
+      p75: percentileTyped(col, 0.75),
+      p90: percentileTyped(col, 0.90),
+    };
   }
   return fan;
 }
 
-/** Linear-interpolated percentile of a sorted ascending array. */
-function percentile(sortedValues: number[], q: number): number {
-  if (sortedValues.length === 0) return 0;
-  if (sortedValues.length === 1) return sortedValues[0];
-  const pos = (sortedValues.length - 1) * q;
+/** Linear-interpolated percentile of a sorted ascending Float64Array. */
+function percentileTyped(sortedValues: Float64Array, q: number): number {
+  const len = sortedValues.length;
+  if (len === 0) return 0;
+  if (len === 1) return sortedValues[0];
+  const pos = (len - 1) * q;
   const lower = Math.floor(pos);
   const upper = Math.ceil(pos);
   if (lower === upper) return Math.round(sortedValues[lower]);

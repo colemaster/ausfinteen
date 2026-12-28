@@ -1,13 +1,30 @@
-import { interestProductsModule as moduleData } from '@/data/modules/interest-products';
-import { TopicGuideAccordion } from '@/components/shared/TopicGuideAccordion';
+import { lazy, Suspense } from 'react';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 import { TeenSavingsAccountFinder } from '@/calculators/teen-savings/TeenSavingsAccountFinder';
-import { BankingInfrastructureGuide } from '@/components/teen/BankingInfrastructureGuide';
 import { ModulePrevNext } from '@/components/shared/ModulePrevNext';
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
 import { Landmark, ShieldCheck, Zap } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { usePageTitle } from '@/hooks/usePageTitle';
+
+const BankingInfrastructureGuide = lazy(() =>
+  import('@/components/teen/BankingInfrastructureGuide').then((m) => ({ default: m.BankingInfrastructureGuide })),
+);
+const InterestProductsTopics = lazy(() =>
+  Promise.all([
+    import('@/data/modules/interest-products'),
+    import('@/components/shared/TopicGuideAccordion'),
+  ]).then(([dataMod, accMod]) => ({
+    default: () => (
+      <accMod.TopicGuideAccordion
+        topics={dataMod.interestProductsModule.topics}
+        title="What Will I Learn in Interest & Financial Products?"
+      />
+    ),
+  })),
+);
+const FALLBACK = <div className="h-40 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
 
 export function InterestFinancialProducts() {
   usePageTitle('Interest & Financial Products · 5%+ HISA & Banking Infrastructure');
@@ -17,16 +34,16 @@ export function InterestFinancialProducts() {
       {/* Hero Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-yellow-500/20 via-amber-500/10 to-primary/20 p-6 sm:p-10 border border-amber-500/30">
         <div className="flex items-center gap-3 mb-3">
-          <span className="text-4xl" aria-hidden="true">{moduleData.emoji}</span>
+          <span className="text-4xl" aria-hidden="true">🧬</span>
           <Badge variant="warning" className="text-xs font-bold uppercase tracking-wider">
             Module 8 • Interest & Banking Infrastructure
           </Badge>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight mb-3">
-          {moduleData.title}
+          Interest & Financial Products
         </h1>
         <p className="text-base sm:text-lg text-muted-foreground max-w-2xl">
-          {moduleData.description}
+          Find top AU youth savings accounts (5%+ rates), APRA $250k FCS guarantee & shared ADI licences, compound interest mechanics, debit vs credit cards, BNPL traps, PayID/Osko fast rails, PayTo digital direct debits, CDR Open Banking, and cyber scam protection.
         </p>
       </div>
 
@@ -66,14 +83,16 @@ export function InterestFinancialProducts() {
         </Card>
       </div>
 
-      {/* Banking Infrastructure & Regulatory Safeguards Guide */}
       <div className="calculator-section">
-        <BankingInfrastructureGuide />
+        <ClientOnly><Suspense fallback={FALLBACK}>
+          <BankingInfrastructureGuide />
+        </Suspense></ClientOnly>
       </div>
 
-      {/* Accordion Topics */}
       <div className="calculator-section">
-        <TopicGuideAccordion topics={moduleData.topics} title="What Will I Learn in Interest & Financial Products?" />
+        <ClientOnly><Suspense fallback={FALLBACK}>
+          <InterestProductsTopics />
+        </Suspense></ClientOnly>
       </div>
 
       <ModulePrevNext currentId="interest-products" />

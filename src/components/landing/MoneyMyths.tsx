@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { AlertTriangle, BadgeCheck, RotateCw, Sparkles } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 type MythSource = 'ATO' | 'Fair Work' | 'APRA' | 'RTA';

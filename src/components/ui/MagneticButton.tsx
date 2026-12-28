@@ -1,6 +1,6 @@
 import { useRef, type ReactNode, type PointerEvent } from 'react';
 import { cn } from '@/lib/utils';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 interface MagneticButtonProps {
   children: ReactNode;

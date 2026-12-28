@@ -19,8 +19,7 @@ import { getCombinedMarginalRate } from '../../data/tax-brackets';
 import { OdometerCounter } from '@/components/shared/OdometerCounter';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, Legend } from '@/components/charts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { formatCurrency, formatCompact } from '../../utils/formatters';
@@ -106,6 +105,7 @@ export function HECSPayoffCalc() {
   const [showRetroModal, setShowRetroModal] = useState<boolean>(false);
   const [showCapsModal, setShowCapsModal] = useState<boolean>(false);
   const [shareUrl, setShareUrl] = useState<string>('');
+  const [shareQrSvg, setShareQrSvg] = useState('');
   const [activePreset, setActivePreset] = useState<string | undefined>();
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export function HECSPayoffCalc() {
     const hash = window.location.hash;
     if (hash.startsWith('#plan=')) {
       const encoded = hash.slice('#plan='.length);
-      decodePlanFromHash<{
+      import('@/lib/share-state').then(m => m.decodePlanFromHash<{
         currentDebt?: number;
         annualIncome?: number;
         lumpSumAvailable?: number;
@@ -125,7 +125,7 @@ export function HECSPayoffCalc() {
         useMarginal?: boolean;
         investComparisonMode?: 'etf' | 'hisa' | 'offset';
         appliedDebtCut?: boolean;
-      }>(encoded).then(plan => {
+      }>(encoded)).then(plan => {
         if (!plan) return;
         if (typeof plan.currentDebt === 'number') setCurrentDebt(plan.currentDebt);
         if (typeof plan.annualIncome === 'number') setAnnualIncome(plan.annualIncome);
@@ -291,7 +291,7 @@ export function HECSPayoffCalc() {
   }, [currentDebt, annualIncome, initialRepayment, result, hisaRate, mortgageRate, etfReturn]);
 
   // Export CSV
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     sound.playClick();
     const headers = [
       'Year',
@@ -317,7 +317,7 @@ export function HECSPayoffCalc() {
       r.offsetBalance,
       r.etfBalance,
     ]);
-    exportToCSV('HECS_Payoff_vs_Investing_Plan.csv', headers, rows);
+    (await import('@/lib/share-state')).exportToCSV('HECS_Payoff_vs_Investing_Plan.csv', headers, rows);
     toast.success('HECS schedule exported to CSV!');
   };
 
@@ -337,8 +337,10 @@ export function HECSPayoffCalc() {
       investComparisonMode,
       appliedDebtCut,
     };
+    const { writePlanToUrlHash, generateSimpleQRCodeSVG } = await import('@/lib/share-state');
     const url = await writePlanToUrlHash(state);
     setShareUrl(url);
+    setShareQrSvg(generateSimpleQRCodeSVG(url, 160));
     setShowShareModal(true);
     toast.success('Shareable link copied to clipboard!');
   };
@@ -1227,7 +1229,7 @@ export function HECSPayoffCalc() {
               </button>
             </div>
 
-            <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: generateSimpleQRCodeSVG(shareUrl, 160) }} />
+            <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: shareQrSvg }} />
 
             <p className="text-xs text-center text-muted-foreground">
               Scan with your phone or copy the direct URL below to share your plan with zero server storage.

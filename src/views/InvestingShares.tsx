@@ -1,39 +1,65 @@
-import { investingSharesModule as moduleData } from '@/data/modules/investing-shares';
-import { TopicGuideAccordion } from '@/components/shared/TopicGuideAccordion';
+import { lazy, Suspense } from 'react';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 import { TeenCompoundGrowthCalc } from '@/calculators/teen-investing/TeenCompoundGrowthCalc';
-import { ASXETFExplorer } from '@/calculators/teen-investing/ASXETFExplorer';
-import { ETFPortfolioPicker } from '@/calculators/teen-investing/ETFPortfolioPicker';
-import { NextBigEtfs } from '@/calculators/teen-investing/NextBigEtfs';
-import { MicroInvestingPlatformMatrix } from '@/calculators/teen-investing/MicroInvestingPlatformMatrix';
-import { FrankingAndDrpVisualizer } from '@/calculators/teen-investing/FrankingAndDrpVisualizer';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { ModulePrevNext } from '@/components/shared/ModulePrevNext';
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
 import { TrendingUp, Layers, AlertTriangle, ExternalLink, GraduationCap } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { asx_etf_centre, asx_invest_education, asic_day_trading_warning, betashares_direct, betashares_etfs, blackrock_etfs, etfinfo, fool_etf_news, moneysmart_compound, moneysmart_investing, moneysmart_micro_investing, moomoo_au, moomoo_dividend_etfs, moomoo_etf_guide, pearler_headstart, reviewetf, vanguard_etfs } from '@/data/links/investing-banking';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { usePageTitle } from '@/hooks/usePageTitle';
 
+const ASXETFExplorer = lazy(() =>
+  import('@/calculators/teen-investing/ASXETFExplorer').then((m) => ({ default: m.ASXETFExplorer })),
+);
+const ETFPortfolioPicker = lazy(() =>
+  import('@/calculators/teen-investing/ETFPortfolioPicker').then((m) => ({ default: m.ETFPortfolioPicker })),
+);
+const NextBigEtfs = lazy(() =>
+  import('@/calculators/teen-investing/NextBigEtfs').then((m) => ({ default: m.NextBigEtfs })),
+);
+const MicroInvestingPlatformMatrix = lazy(() =>
+  import('@/calculators/teen-investing/MicroInvestingPlatformMatrix').then((m) => ({ default: m.MicroInvestingPlatformMatrix })),
+);
+const FrankingAndDrpVisualizer = lazy(() =>
+  import('@/calculators/teen-investing/FrankingAndDrpVisualizer').then((m) => ({ default: m.FrankingAndDrpVisualizer })),
+);
+const InvestingTopics = lazy(() =>
+  Promise.all([
+    import('@/data/modules/investing-shares'),
+    import('@/components/shared/TopicGuideAccordion'),
+  ]).then(([dataMod, accMod]) => ({
+    default: () => (
+      <accMod.TopicGuideAccordion
+        topics={dataMod.investingSharesModule.topics}
+        title="What Will I Learn in Investing & Shares?"
+      />
+    ),
+  })),
+);
+
+const SECTION_FALLBACK = <div className="h-44 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
+
 const INVESTING_WEB_SOURCES = [
-  OFFICIAL_WEB_LINKS.moomoo_au,
-  OFFICIAL_WEB_LINKS.moomoo_etf_guide,
-  OFFICIAL_WEB_LINKS.moomoo_dividend_etfs,
-  OFFICIAL_WEB_LINKS.asx_etf_centre,
-  OFFICIAL_WEB_LINKS.asx_invest_education,
-  OFFICIAL_WEB_LINKS.moneysmart_investing,
-  OFFICIAL_WEB_LINKS.moneysmart_compound,
-  OFFICIAL_WEB_LINKS.moneysmart_micro_investing,
-  OFFICIAL_WEB_LINKS.asic_day_trading_warning,
-  OFFICIAL_WEB_LINKS.pearler_headstart,
-  OFFICIAL_WEB_LINKS.betashares_direct,
-  OFFICIAL_WEB_LINKS.vanguard_etfs,
-  OFFICIAL_WEB_LINKS.betashares_etfs,
-  OFFICIAL_WEB_LINKS.blackrock_etfs,
-  OFFICIAL_WEB_LINKS.reviewetf,
-  OFFICIAL_WEB_LINKS.etfinfo,
-  OFFICIAL_WEB_LINKS.fool_etf_news,
+  moomoo_au,
+  moomoo_etf_guide,
+  moomoo_dividend_etfs,
+  asx_etf_centre,
+  asx_invest_education,
+  moneysmart_investing,
+  moneysmart_compound,
+  moneysmart_micro_investing,
+  asic_day_trading_warning,
+  pearler_headstart,
+  betashares_direct,
+  vanguard_etfs,
+  betashares_etfs,
+  blackrock_etfs,
+  reviewetf,
+  etfinfo,
+  fool_etf_news,
 ];
 
 export function InvestingShares() {
@@ -46,21 +72,21 @@ export function InvestingShares() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <div className="flex items-center gap-3 mb-1">
-              <span className="text-4xl" aria-hidden="true">{moduleData.emoji}</span>
+              <span className="text-4xl" aria-hidden="true">📈</span>
               <Badge variant="success" className="text-xs font-bold uppercase tracking-wider">
                 Module 7 • Investing & Shares
               </Badge>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-              {moduleData.title}
+              Investing & Shares
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              {moduleData.description}
+              The ASX, ETFs, compounding, dividend reinvestment, franking credits, micro-investing platforms and how to avoid crypto hype and scams.
             </p>
           </div>
           <div className="md:col-span-4 hidden md:flex justify-center">
             <div className="float-slow relative group">
-<div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 blur-md opacity-40 group-hover:opacity-70 transition duration-500" />
+              <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 blur-md opacity-40 group-hover:opacity-70 transition duration-500" />
               <SmartImage
                 src="/assets/graphics/popmart_invest.jpg"
                 alt="ASX ETF Growth 3D Popmart Toy"
@@ -74,23 +100,25 @@ export function InvestingShares() {
         </div>
       </div>
 
-      {/* Interactive Tool */}
+      {/* Interactive Tool (eager above-the-fold) */}
       <TeenCompoundGrowthCalc />
 
-      {/* Top 10 ASX ETF Historical Performance */}
-      <ASXETFExplorer />
-
-      {/* Best 3 starter ETF portfolios */}
-      <ETFPortfolioPicker />
-
-      {/* Next big things in ASX ETFs */}
-      <NextBigEtfs />
-
-      {/* Micro-Investing & Broker Matrix (CHESS vs Custodial) */}
-      <MicroInvestingPlatformMatrix />
-
-      {/* Franking Credits & DRP Compounding Visualizer */}
-      <FrankingAndDrpVisualizer />
+      {/* Below-the-fold interactive modules (lazy-loaded) */}
+      <ClientOnly><Suspense fallback={SECTION_FALLBACK}>
+        <ASXETFExplorer />
+      </Suspense></ClientOnly>
+      <ClientOnly><Suspense fallback={SECTION_FALLBACK}>
+        <ETFPortfolioPicker />
+      </Suspense></ClientOnly>
+      <ClientOnly><Suspense fallback={SECTION_FALLBACK}>
+        <NextBigEtfs />
+      </Suspense></ClientOnly>
+      <ClientOnly><Suspense fallback={SECTION_FALLBACK}>
+        <MicroInvestingPlatformMatrix />
+      </Suspense></ClientOnly>
+      <ClientOnly><Suspense fallback={SECTION_FALLBACK}>
+        <FrankingAndDrpVisualizer />
+      </Suspense></ClientOnly>
 
       {/* Highlights Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -125,8 +153,10 @@ export function InvestingShares() {
         </Card>
       </div>
 
-      {/* Accordion Topics */}
-      <TopicGuideAccordion topics={moduleData.topics} title="What Will I Learn in Investing & Shares?" />
+      {/* Accordion Topics (lazy-loaded) */}
+      <ClientOnly><Suspense fallback={SECTION_FALLBACK}>
+        <InvestingTopics />
+      </Suspense></ClientOnly>
 
       <ModulePrevNext currentId="investing-shares" />
 

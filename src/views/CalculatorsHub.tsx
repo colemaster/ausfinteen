@@ -15,7 +15,7 @@ import {
   Home,
   MapPin,
 } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { prefetchRoute } from '@/utils/prefetch';
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
 import { usePageTitle } from '@/hooks/usePageTitle';

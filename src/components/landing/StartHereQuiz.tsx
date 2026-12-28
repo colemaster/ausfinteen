@@ -14,7 +14,7 @@ import {
 import { Link } from '@/lib/router';
 import { useTeenProfile } from '@/context/TeenProfileContext';
 import { NAV_MODULES } from '@/data/nav-modules';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 /** Q1 — teen age band. `18+` maps to the age-18 preset. */

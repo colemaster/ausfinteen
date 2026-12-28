@@ -6,7 +6,9 @@ import { StatCard } from '@/components/ui/StatCard';
 import { Badge } from '@/components/ui/Badge';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { OFFICIAL_WEB_LINKS, AGE_PRESETS, JUNIOR_AWARD_RATES, PENALTY_RATES, WORKPLACE_ALLOWANCES } from '@/data/teen-finance-data';
+import { fairwork_payslip as __lnk_fairwork_payslip, fairwork_awards as __lnk_fairwork_awards } from '@/data/links/work-career';
+import { AGE_PROFILE_DEFAULTS } from '@/data/teen-age-defaults';
+import { JUNIOR_AWARD_RATES, PENALTY_RATES, WORKPLACE_ALLOWANCES } from '@/data/teen/awards';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { Calculator, Info } from 'lucide-react';
 import { useTeenProfile } from '@/context/TeenProfileContext';
@@ -98,7 +100,7 @@ export function PayslipAnalyzer() {
 
   const handleAgeChange = (targetAge: number) => {
     setAge(targetAge);
-    const preset = AGE_PRESETS[targetAge] || AGE_PRESETS[16];
+    const preset = AGE_PROFILE_DEFAULTS[targetAge] || AGE_PROFILE_DEFAULTS[16];
     // Presets store the teen's effective junior rate; convert back to the
     // adult award base rate so the engine's junior % math stays accurate.
     const juniorPct = getJuniorRatePct(targetAge, 'fast_food').pct;
@@ -434,8 +436,8 @@ export function PayslipAnalyzer() {
       />
 
       <div className="flex flex-wrap gap-2 pt-2">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_payslip} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_awards} />
+        <WebReferenceLink link={__lnk_fairwork_payslip} />
+        <WebReferenceLink link={__lnk_fairwork_awards} />
       </div>
 
       <FirstJobChecklist />

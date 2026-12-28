@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { ato_mytax as __lnk_ato_mytax, ato_mygov as __lnk_ato_mygov, ato_under18 as __lnk_ato_under18, ato_deductions_clothing as __lnk_ato_deductions_clothing, ato_deductions_wfh as __lnk_ato_deductions_wfh, ato_instant_asset_write_off as __lnk_ato_instant_asset_write_off, ato_minor_income as __lnk_ato_minor_income } from '@/data/links/tax-super';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import {
   ReceiptText,
@@ -556,13 +556,13 @@ export function FirstTaxReturnGuide() {
 
       {/* Official Tax Links */}
       <div className="pt-2 flex flex-wrap gap-2.5">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_mytax} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_mygov} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_under18} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_deductions_clothing} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_deductions_wfh} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_instant_asset_write_off} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_minor_income} />
+        <WebReferenceLink link={__lnk_ato_mytax} />
+        <WebReferenceLink link={__lnk_ato_mygov} />
+        <WebReferenceLink link={__lnk_ato_under18} />
+        <WebReferenceLink link={__lnk_ato_deductions_clothing} />
+        <WebReferenceLink link={__lnk_ato_deductions_wfh} />
+        <WebReferenceLink link={__lnk_ato_instant_asset_write_off} />
+        <WebReferenceLink link={__lnk_ato_minor_income} />
       </div>
     </Card>
   );

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 type ShiftType = 'weekday' | 'weekday_night' | 'saturday' | 'sunday' | 'sunday_casual' | 'public_holiday';
 

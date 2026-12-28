@@ -2414,3 +2414,79 @@ Before modifying any code, conducted a full-codebase audit across build/config i
   - Root (`/`): `30 page(s) built in 1.95s`, perf total `6,579.5 KB` gzip (worst `/careers-employment/` @ `335.0 KB`), `server:check OK`.
   - Subpath (`VITE_BASE=/PersonalFinanceToolkit/`): `30 page(s) built in 2.04s`, perf total `6,588.1 KB` gzip (worst `/careers-employment/` @ `335.3 KB`), `server:check OK`.
 - **Android APK (`npm run android:build`)**: `BUILD SUCCESSFUL in 45s` (`versionCode 71500`, `versionName 7.15.0`, `compileSdkVersion 37`, `targetSdkVersion 37`, APK Signature Scheme v2 & v3 verified). Superseded `android/AusFinTools-v7.14.0.apk` replaced by `android/AusFinTools-v7.15.0.apk` (`8.6M`).
+
+## v7.16.0 — FULL SDK/DEPS UPGRADE & >=20% END-TO-END PERFORMANCE OVERHAUL (28 Dec 2026)
+
+### User Request (Verbatim)
+> `"update all the sdk + libs + deps + codebase to the latest versions - optimise with the latest features + enhancements - optimise - improve perf by %20"`
+
+### 1. Audit Findings & Baseline Metrics (Recorded Before Code Changes)
+- **Toolchains & SDKs**:
+  - Node.js `v26.15.1` LTS (`npm 11.21.3`), OpenJDK Temurin `21.0.13.1 LTS`, Gradle `9.9.4`, AGP `9.5.3`, Android SDK `37.0` (`build-tools 37.0.0`, `platform-tools 37.0.3`, `cmdline-tools 24.0.0`) are already the latest stable releases.
+  - Android CLI has an available update (`1.1.17205650`).
+- **Outdated npm dependencies (8)**:
+  - `astro`: `^7.5.2` -> `^7.5.3`
+  - `@astrojs/react`: `^7.1.10` -> `^7.1.11`
+  - `vite`: `^8.4.4` -> `^8.4.6`
+  - `@vitejs/plugin-react`: `^6.3.1` -> `^6.4.0`
+  - `oxc-transform-react`: `^0.163.0` -> `^0.164.0`
+  - `lucide-react`: `^1.94.0` -> `^1.96.0`
+  - `@fontsource-variable/inter`: `^5.3.2` -> `^6.0.1` (major)
+  - `@fontsource/jetbrains-mono`: `^5.3.1` -> `^6.0.1` (major)
+- **Security advisories**: `npm audit --omit=dev` flags `es-toolkit` (`GHSA-mc5p-3gj7-h877`, high — non-breaking fix available via `npm audit fix`). Remaining advisories are transitive `css-what`/`domutils` via `svgo` inside `astro` (no non-breaking fix; `--force` would downgrade to `astro@5.15.9`).
+- **Performance Baselines**:
+  - **Web payload (`docs/perf-before-v7.16.0.json`, 30 pages gzip)**:
+    - Total: `6,579.5 KB` gzip (`html: 888.5 KB`, `css: 1,111.8 KB`, `js-block: 2,382.4 KB`, `js-all: 4,579.2 KB`, `blockingTotal: 4,382.7 KB`)
+    - Worst page: `/careers-employment/` @ `335.0 KB` gzip (`148.8 KB` blocking, `92` JS requests)
+    - Total JS requests across 30 pages: `1,629` (including `720` tiny `<1KB raw` chunk requests totalling `186.5 KB` gz)
+  - **Static `server.mjs` benchmark** (400 reqs, concurrency 20, `Accept-Encoding: br, gzip`): `750.1 RPS`, `533.3 ms` elapsed, `p50: 24.11 ms`, `p95: 59.24 ms`.
+  - **Build wall time (`npm run build`)**: `3,834 ms`.
+  - **Test suite (`npm test`)**: `59` files, `1,051` tests, `3.81s` duration (`pool: 'forks'`).
+  - **Android APK (`android/AusFinTools-v7.15.0.apk`)**: `8,974,458 B` (`8.6M`) — includes ~7.5 MB of duplicate `.jpg` assets that already have `.webp`/`.avif` siblings.
+- **Top Optimization Opportunities**:
+  1. `src/index.css` Tailwind v4 scans root (including `recall.md`, `docs/`, `android/`); scope to `source("./")` and prune unused custom rules.
+  2. `<header>` in `Navbar.astro` emits `50.3 KB` raw HTML per page (`29.6 KB` repeated utility class strings); extract shared `@layer components` classes.
+  3. `src/pages/404.astro` hydrates a stateless React island; make it pure static Astro.
+  4. `TeenProfileContext.tsx` pulls full `50 KB` `teen-age-presets.ts` for 7 scalar fields; split `teen-age-defaults.ts`.
+  5. Split monolithic data modules (`teen-finance-data.ts` 92 KB, `statutory-links.ts` 51 KB, `brisbane-data.ts` 173 KB, `car-data.ts` 49 KB) into domain sub-modules with re-export barrels.
+  6. Lazy-load `canvas-confetti` via `src/lib/confetti.ts` (10 static importers).
+  7. Lazy-load non-default tab panels and below-the-fold widgets across heavy views (`CareersEmployment`, `BrisbaneQLD`, `CarDriving`, `FIREDashboard`, `TaxSavingsGuide`, `InvestingShares`, etc.).
+  8. Collapse Lucide micro-chunks via Vite 8.4.6 / Rolldown `codeSplitting`.
+  9. Optimize Monte Carlo & financial simulation loops with `Float64Array` + native `.sort()` and hoisted invariants.
+  10. Pre-index `dist/` + bounded LRU compressed-response cache in `server.mjs`.
+  11. Deduplicate `.jpg` assets in `scripts/sync-android-assets.mjs` with transparent `.webp`/`.avif` fallback in `MainActivity.java`.
+
+### Execution Plan
+1. Snapshot baselines (`docs/perf-before-v7.16.0.json`, server, build, tests, engine bench) and record in `recall.md`.
+2. Upgrade npm dependencies, run `npm audit fix` (never `--force`), verify Fontsource v6 paths.
+3. Optimize CSS (`source("./")`), `Navbar.astro` class strings, and static `404.astro`.
+4. Split data modules (`teen-age-defaults`, `teen/*`, `links/*`, `brisbane/*`, `car/*`) and lazy-load `canvas-confetti`.
+5. Code-split non-default tabs / below-the-fold widgets and configure Rolldown chunking.
+6. Optimize hot financial engines, `server.mjs`, `vitest.config.ts` (test `isolate: false`), and Android asset sync + `MainActivity.java`.
+7. Bump version to `7.16.0`, run full verification matrix (root + `VITE_BASE` + `perf` compare + `server:check` + signed APK + engine/server benchmarks), update `recall.md`, commit, and push.
+
+### Final Verified Results (28 Dec 2026 — v7.16.0)
+- **SDKs & Dependencies**:
+  - Node.js `v26.15.1` LTS (`npm 11.21.3`), OpenJDK Temurin `21.0.13.1 LTS`, Gradle `9.9.4`, AGP `9.5.3`, Android SDK `37.0` (`build-tools 37.0.0`, `platform-tools 37.0.3`, `cmdline-tools 24.0.0`).
+  - Upgraded all 8 outdated packages (`astro 7.5.3`, `@astrojs/react 7.1.11`, `vite 8.4.6`, `@vitejs/plugin-react 6.4.0`, `oxc-transform-react 0.164.0`, `lucide-react 1.96.0`, `@fontsource-variable/inter 6.0.1`, `@fontsource/jetbrains-mono 6.0.1`); `npm outdated` is empty.
+  - `npm audit fix` resolved `es-toolkit` high advisory (`GHSA-mc5p-3gj7-h877`). Remaining 6 advisories are upstream `css-what`/`domutils` via `svgo` inside `astro` (no non-breaking fix).
+  - Fontsource v6 woff2 paths verified intact.
+- **Web Payload & Build (`docs/perf-before-v7.16.0.json` -> `docs/perf-baseline.json`, 30 pages gzip)**:
+  - **Total gzip (all 30 pages)**: `6,737,447 B` (`6,579.5 KB`) -> **`5,346,415 B` (`5,221.1 KB`)** (**`-20.6%`**)
+  - **Total JS gzip**: `4,689,120 B` -> **`3,502,322 B`** (**`-25.3%`**)
+  - **Total HTML gzip**: `909,845 B` -> **`746,758 B`** (**`-17.9%`**)
+  - **Total CSS gzip**: `1,138,482 B` -> **`1,097,215 B`** (**`-3.6%`**, raw `327,144 B` -> `296,575 B` via `source("./")`, `@source not`, unused CSS pruning, and `stripColorMixSupports()`)
+  - **Total JS requests**: `1,629` -> **`1,167`** (**`-28.4%`**)
+  - **Key pages**: `/calculators/` `-56.2%` (`170.2 KB` -> `74.5 KB`, `43` -> `10` reqs), `/404` `-55.1%` (`148.7 KB` -> `66.7 KB`, `26` -> `10` reqs), `/careers-employment/` `-39.3%` (`335.0 KB` -> `203.2 KB`), `/car-driving/` `-29.6%` (`307.4 KB` -> `216.5 KB`), `/brisbane-qld/` `-27.5%` (`320.8 KB` -> `232.6 KB`), `/` `-27.4%` (`305.7 KB` -> `222.0 KB`).
+  - **Build time (`npm run build`)**: `3,834 ms` -> **`1,900 ms`** (**`-50.4%`**, 2.02x faster) with zero Vite warnings.
+- **Runtime Performance Benchmarks**:
+  - **`monteCarloDrawdownFan`** (`src/calculators/super-drawdown/engine.ts`): `26.26 ms` -> **`12.32 ms`** (**`-53.1%`**, 2.13x faster) via `Float64Array` column buffers + native `TypedArray.sort()` + hoisted factors.
+  - **`fanFromScenarioYearlies`** (`src/calculators/fire/engine.ts`): `40.45 ms` -> **`18.75 ms`** (**`-53.6%`**, 2.16x faster).
+  - **`server.mjs` (400 reqs, concurrency 20, `Accept-Encoding: br, gzip`)**: `750.1 RPS` / `533.3 ms` / `p50: 24.11 ms` / `p95: 59.24 ms` -> **`1,427.1 RPS` / `280.3 ms` / `p50: 11.81 ms` / `p95: 30.07 ms`** (**`+90.3%` RPS**, **`-51.0%` p50 latency**, **`-49.2%` p95 latency**).
+- **Tests, Typecheck & Verification**:
+  - `npm run typecheck` (`astro sync && tsc --noEmit`): `EXIT 0`.
+  - `npm test` (`vitest.config.ts` with `pool: 'forks'`, `isolate: false`): **59/59 test files, 1,051/1,051 tests passed** (2 consecutive runs), warm duration `3.81s` -> **`2.31s`** (**`-39.4%`**).
+  - `npm run server:check`: `server:check OK` for both root `/` and subpath `VITE_BASE=/PersonalFinanceToolkit/` (`5,225.6 KB` gzip total, `1,167` reqs).
+- **Android APK (`npm run android:build`)**:
+  - `BUILD SUCCESSFUL in 57s`, `versionCode 71600`, `versionName 7.16.0`, signed and verified with APK Signature Scheme v2 & v3.
+  - APK size: `8.97 MB` (`AusFinTools-v7.15.0.apk`, removed) -> **`1.3 MB` (`AusFinTools-v7.16.0.apk`, `-85%`)** by skipping 10 duplicate JPEGs in `scripts/sync-android-assets.mjs` with transparent `.webp`/`.avif` fallback in `MainActivity.java`.

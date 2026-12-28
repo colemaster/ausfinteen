@@ -7,8 +7,9 @@ import { Badge } from '@/components/ui/Badge';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { TEEN_CAR_COST_DEFAULTS } from '@/data/teen-finance-data';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { TEEN_CAR_COST_DEFAULTS } from '@/data/teen/tax-and-car';
+import { ppsr_check as __lnk_ppsr_check } from '@/data/links/brisbane-qld';
+import { moneysmart_car as __lnk_moneysmart_car } from '@/data/links/cars-driving';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { Car, CheckCircle2, Flame, Wrench, TrendingDown, ShieldCheck } from 'lucide-react';
 import { firstCarTotalCostOfOwnership } from './engine';
@@ -530,8 +531,8 @@ export function FirstCarCostCalculator() {
       />
 
       <div className="flex flex-wrap gap-2 pt-2">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ppsr_check} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_car} />
+        <WebReferenceLink link={__lnk_ppsr_check} />
+        <WebReferenceLink link={__lnk_moneysmart_car} />
       </div>
     </Card>
   );

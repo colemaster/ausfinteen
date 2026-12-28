@@ -1,8 +1,23 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { FIFTEEN_YO_ROADMAP_MILESTONES } from '@/data/teen-finance-data';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { FIFTEEN_YO_ROADMAP_MILESTONES } from '@/data/teen/roadmap';
+import type { WebLink } from '@/data/links/types';
+import { auspost_tfn as __lnk_auspost_tfn, fairwork_awards as __lnk_fairwork_awards } from '@/data/links/work-career';
+import { moneysmart_banking as __lnk_moneysmart_banking } from '@/data/links/investing-banking';
+import { services_australia_medicare_15 as __lnk_services_australia_medicare_15, ato_tfn_form as __lnk_ato_tfn_form } from '@/data/links/tax-super';
+import { moneysmart_budget as __lnk_moneysmart_budget, student_edge as __lnk_student_edge } from '@/data/links/general';
+import { qld_prepl as __lnk_qld_prepl } from '@/data/links/brisbane-qld';
+const ROADMAP_LINKS: Record<string, WebLink> = {
+  auspost_tfn: __lnk_auspost_tfn,
+  moneysmart_banking: __lnk_moneysmart_banking,
+  services_australia_medicare_15: __lnk_services_australia_medicare_15,
+  fairwork_awards: __lnk_fairwork_awards,
+  ato_tfn_form: __lnk_ato_tfn_form,
+  moneysmart_budget: __lnk_moneysmart_budget,
+  qld_prepl: __lnk_qld_prepl,
+  student_edge: __lnk_student_edge,
+};
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import {
   CheckCircle2,
@@ -24,8 +39,8 @@ import {
   Scale,
 } from 'lucide-react';
 import { CelebrationRing } from '@/components/ui/CelebrationRing';
-import { sound } from '@/lib/sound-synthesizer';
-import confetti from 'canvas-confetti';
+import { soundLazy as sound } from '@/lib/sound-lazy';
+import { fireConfetti } from '@/lib/confetti';
 
 const STORAGE_KEY = 'pft_15yo_roadmap';
 const SUBTASKS_STORAGE_KEY = 'pft_15yo_roadmap_subtasks';
@@ -176,7 +191,7 @@ export function FifteenYearOldRoadmap() {
       if (nextSteps.length === FIFTEEN_YO_ROADMAP_MILESTONES.length) {
         sound.playGoalCelebration();
         try {
-          confetti({
+          fireConfetti({
             particleCount: 80,
             spread: 90,
             origin: { y: 0.35 },
@@ -216,7 +231,7 @@ export function FifteenYearOldRoadmap() {
       if (nextSteps.length === FIFTEEN_YO_ROADMAP_MILESTONES.length) {
         sound.playGoalCelebration();
         try {
-          confetti({
+          fireConfetti({
             particleCount: 80,
             spread: 90,
             origin: { y: 0.35 },
@@ -246,7 +261,7 @@ export function FifteenYearOldRoadmap() {
     saveSubtasks(allSubtasks);
 
     try {
-      confetti({
+      fireConfetti({
         particleCount: 70,
         spread: 80,
         origin: { y: 0.35 },
@@ -507,7 +522,7 @@ export function FifteenYearOldRoadmap() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {filteredMilestones.map(item => {
           const isDone = completedSteps.includes(item.step);
-          const linkObj = OFFICIAL_WEB_LINKS[item.linkKey as keyof typeof OFFICIAL_WEB_LINKS];
+          const linkObj = ROADMAP_LINKS[item.linkKey];
           const isExpanded = expandedStep === item.step;
           const checkedTasks = completedSubtasks[item.step] || [];
           const taskCount = item.checkpoints?.length || 0;

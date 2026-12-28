@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '@/lib/confetti';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import {
@@ -23,8 +23,8 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useTeenProfile } from '@/context/TeenProfileContext';
-import { TOP_TEEN_EMPLOYERS_AU } from '@/data/teen-finance-data';
-import { sound } from '@/lib/sound-synthesizer';
+import { TOP_TEEN_EMPLOYERS_AU } from '@/data/teen/work';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 export interface RolePreset {
   name: string;
@@ -457,7 +457,7 @@ ${profileSummary}
 
   const triggerConfetti = () => {
     try {
-      confetti({
+      fireConfetti({
         particleCount: 45,
         spread: 60,
         origin: { y: 0.3 },

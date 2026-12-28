@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
-import { AGE_PRESETS } from '@/data/teen-age-presets';
+import { AGE_PROFILE_DEFAULTS } from '@/data/teen-age-defaults';
 
 export interface TeenProfile {
   name: string;
@@ -186,7 +186,7 @@ export function resetStoredProfile(): TeenProfile {
 }
 
 export function applyStoredAgePreset(targetAge: number): TeenProfile {
-  const preset = AGE_PRESETS[targetAge] || AGE_PRESETS[15];
+  const preset = AGE_PROFILE_DEFAULTS[targetAge] || AGE_PROFILE_DEFAULTS[15];
   return updateStoredProfile({
     age: preset.age,
     hourlyRate: preset.hourlyRate,

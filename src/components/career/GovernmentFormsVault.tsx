@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { TEEN_ID_CHECKLIST_15YO } from '@/data/teen-finance-data';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { TEEN_ID_CHECKLIST_15YO } from '@/data/teen/work';
+import { auspost_tfn as __lnk_auspost_tfn, fairwork_fwis as __lnk_fairwork_fwis, fairwork_young_workers as __lnk_fairwork_young_workers, fairwork_ceis as __lnk_fairwork_ceis, fairwork_minimum_shifts as __lnk_fairwork_minimum_shifts, fairwork_min_age as __lnk_fairwork_min_age } from '@/data/links/work-career';
+import { ato_tfn as __lnk_ato_tfn, ato_tfn_form as __lnk_ato_tfn_form, ato_super_choice_form as __lnk_ato_super_choice_form, ato_super_guarantee as __lnk_ato_super_guarantee, services_australia_medicare_15 as __lnk_services_australia_medicare_15, services_australia_medicare_ms004 as __lnk_services_australia_medicare_ms004 } from '@/data/links/tax-super';
+import { qld_child_employment_ce1 as __lnk_qld_child_employment_ce1 } from '@/data/links/brisbane-qld';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import {
   FileText,
@@ -24,8 +26,8 @@ import {
   Percent,
   Copy,
 } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
-import confetti from 'canvas-confetti';
+import { soundLazy as sound } from '@/lib/sound-lazy';
+import { fireConfetti } from '@/lib/confetti';
 
 const DAY1_STORAGE_KEY = 'pft_gov_forms_day1_readiness';
 const ID_CALC_STORAGE_KEY = 'pft_gov_forms_id_calculator';
@@ -237,7 +239,7 @@ export function GovernmentFormsVault() {
       if (updated.length === DAY1_READINESS_ITEMS.length) {
         sound.playGoalCelebration();
         try {
-          confetti({
+          fireConfetti({
             particleCount: 70,
             spread: 80,
             origin: { y: 0.35 },
@@ -257,7 +259,7 @@ export function GovernmentFormsVault() {
       localStorage.setItem(DAY1_STORAGE_KEY, JSON.stringify(all));
     } catch {}
     try {
-      confetti({
+      fireConfetti({
         particleCount: 60,
         spread: 80,
         origin: { y: 0.35 },
@@ -794,8 +796,8 @@ export function GovernmentFormsVault() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.auspost_tfn} />
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_tfn} />
+                    <WebReferenceLink link={__lnk_auspost_tfn} />
+                    <WebReferenceLink link={__lnk_ato_tfn} />
                   </div>
                 </div>
               )}
@@ -879,8 +881,8 @@ export function GovernmentFormsVault() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_tfn_form} />
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_tfn} />
+                    <WebReferenceLink link={__lnk_ato_tfn_form} />
+                    <WebReferenceLink link={__lnk_ato_tfn} />
                   </div>
                 </div>
               )}
@@ -960,8 +962,8 @@ export function GovernmentFormsVault() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_super_choice_form} />
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_super_guarantee} />
+                    <WebReferenceLink link={__lnk_ato_super_choice_form} />
+                    <WebReferenceLink link={__lnk_ato_super_guarantee} />
                   </div>
                 </div>
               )}
@@ -1042,8 +1044,8 @@ export function GovernmentFormsVault() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.services_australia_medicare_15} />
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.services_australia_medicare_ms004} />
+                    <WebReferenceLink link={__lnk_services_australia_medicare_15} />
+                    <WebReferenceLink link={__lnk_services_australia_medicare_ms004} />
                   </div>
                 </div>
               )}
@@ -1108,8 +1110,8 @@ export function GovernmentFormsVault() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_fwis} />
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_young_workers} />
+                    <WebReferenceLink link={__lnk_fairwork_fwis} />
+                    <WebReferenceLink link={__lnk_fairwork_young_workers} />
                   </div>
                 </div>
               )}
@@ -1181,8 +1183,8 @@ export function GovernmentFormsVault() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_ceis} />
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_minimum_shifts} />
+                    <WebReferenceLink link={__lnk_fairwork_ceis} />
+                    <WebReferenceLink link={__lnk_fairwork_minimum_shifts} />
                   </div>
                 </div>
               )}
@@ -1265,8 +1267,8 @@ export function GovernmentFormsVault() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.qld_child_employment_ce1} />
-                    <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_min_age} />
+                    <WebReferenceLink link={__lnk_qld_child_employment_ce1} />
+                    <WebReferenceLink link={__lnk_fairwork_min_age} />
                   </div>
                 </div>
               )}

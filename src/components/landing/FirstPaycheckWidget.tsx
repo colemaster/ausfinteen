@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { SliderControl } from '@/components/ui/SliderControl';
 import { StatCard } from '@/components/ui/StatCard';
-import { AGE_PRESETS, JUNIOR_AWARD_RATES } from '@/data/teen-finance-data';
+import { AGE_PROFILE_DEFAULTS } from '@/data/teen-age-defaults';
+import { JUNIOR_AWARD_RATES } from '@/data/teen/awards';
 import { calcIncomeTax } from '@/data/tax-brackets';
 import { SUPER_RULES } from '@/data/super-rules';
 
@@ -47,15 +48,15 @@ function juniorPctForAge(awardKey: AwardKey, age: number): number {
 export function FirstPaycheckWidget() {
   const [age, setAge] = useState<number>(16);
   const [hoursPerWeek, setHoursPerWeek] = useState<number>(
-    AGE_PRESETS[16].hoursPerWeek,
+    AGE_PROFILE_DEFAULTS[16].hoursPerWeek,
   );
   const [award, setAward] = useState<AwardKey>('fast_food');
 
-  const preset = AGE_PRESETS[age];
+  const preset = AGE_PROFILE_DEFAULTS[age];
 
   const handleAgeChange = (nextAge: number): void => {
     setAge(nextAge);
-    const presetHours = AGE_PRESETS[nextAge]?.hoursPerWeek;
+    const presetHours = AGE_PROFILE_DEFAULTS[nextAge]?.hoursPerWeek;
     if (presetHours !== undefined) {
       setHoursPerWeek(Math.min(Math.max(presetHours, 3), 25));
     }

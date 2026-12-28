@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { ato_tfn_form as __lnk_ato_tfn_form, ato_super_choice_form as __lnk_ato_super_choice_form } from '@/data/links/tax-super';
+import { fairwork_ceis as __lnk_fairwork_ceis } from '@/data/links/work-career';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { CheckCircle2, ClipboardCheck, ListTodo } from 'lucide-react';
@@ -130,9 +131,9 @@ export function FirstJobChecklist() {
       </div>
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_tfn_form} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_super_choice_form} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_ceis} />
+        <WebReferenceLink link={__lnk_ato_tfn_form} />
+        <WebReferenceLink link={__lnk_ato_super_choice_form} />
+        <WebReferenceLink link={__lnk_fairwork_ceis} />
       </div>
     </Card>
   );

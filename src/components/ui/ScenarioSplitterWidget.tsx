@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Sparkles, SlidersHorizontal } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 interface ScenarioSplitterWidgetProps {
   leftTitle?: string;

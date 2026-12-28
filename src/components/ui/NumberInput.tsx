@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import {
   convertPeriod,
   withPeriodSuffix,

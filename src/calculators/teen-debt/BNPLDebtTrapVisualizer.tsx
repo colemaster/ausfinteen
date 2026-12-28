@@ -6,7 +6,8 @@ import { StatCard } from '@/components/ui/StatCard';
 import { Badge } from '@/components/ui/Badge';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { moneysmart_debt as __lnk_moneysmart_debt, ndh_helpline as __lnk_ndh_helpline, mob_strong_debt as __lnk_mob_strong_debt, afca_financial_disputes as __lnk_afca_financial_disputes } from '@/data/links/debt-consumer';
+import { moneysmart_budget as __lnk_moneysmart_budget } from '@/data/links/general';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import {
   Flame,
@@ -902,11 +903,11 @@ export function BNPLDebtTrapVisualizer() {
       />
 
       <div className="pt-2 flex flex-wrap gap-2.5">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_debt} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ndh_helpline} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.mob_strong_debt} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.afca_financial_disputes} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_budget} />
+        <WebReferenceLink link={__lnk_moneysmart_debt} />
+        <WebReferenceLink link={__lnk_ndh_helpline} />
+        <WebReferenceLink link={__lnk_mob_strong_debt} />
+        <WebReferenceLink link={__lnk_afca_financial_disputes} />
+        <WebReferenceLink link={__lnk_moneysmart_budget} />
       </div>
     </Card>
   );

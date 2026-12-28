@@ -1,6 +1,6 @@
 import React, { useTransition } from 'react';
 import { Check } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 import { ACCENT_OPTIONS, type Accent } from '@/hooks/useTheme';
 import { setAccent as persistAccent } from '@/lib/theme-core';

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { ArrowRight, Briefcase, Car, Check, GraduationCap, Sparkles, Wallet } from 'lucide-react';
 import { Link } from '@/lib/router';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { useTeenProfile } from '@/context/TeenProfileContext';
 import { cn } from '@/lib/utils';
 

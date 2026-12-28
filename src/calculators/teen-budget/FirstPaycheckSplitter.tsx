@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { PaymentPeriodToggle, type PaymentPeriod } from '@/components/ui/PaymentPeriodToggle';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { moneysmart_budget as __lnk_moneysmart_budget } from '@/data/links/general';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { PieChart as PieChartIcon, Sparkles } from 'lucide-react';
 import { useTeenProfile } from '@/context/TeenProfileContext';
@@ -566,7 +566,7 @@ export function FirstPaycheckSplitter() {
       />
 
       <div className="pt-2">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_budget} />
+        <WebReferenceLink link={__lnk_moneysmart_budget} />
       </div>
     </Card>
   );

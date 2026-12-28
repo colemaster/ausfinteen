@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 import { useTeenProfile, AU_LOCATIONS } from '@/context/TeenProfileContext';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { SliderControl } from '@/components/ui/SliderControl';
@@ -6,15 +8,21 @@ import { Badge } from '@/components/ui/Badge';
 import { FinancialHealthScore } from '@/components/ui/FinancialHealthScore';
 import { PaycheckSplitterWidget } from '@/components/teen-profile/PaycheckSplitterWidget';
 import { ProfileSummaryCard } from '@/components/teen-profile/ProfileSummaryCard';
-import { FifteenYearOldRoadmap } from '@/components/teen/FifteenYearOldRoadmap';
-import { AgeBlueprintSection } from '@/components/teen/AgeBlueprintSection';
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
-import { AGE_PRESETS, SUPPORTED_PRESET_AGES } from '@/data/teen-age-presets';
+import { AGE_PROFILE_DEFAULTS, SUPPORTED_PRESET_AGES } from '@/data/teen-age-defaults';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { User, Briefcase, Target, RefreshCw, Zap, MapPin, ArrowRight, Compass } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { NAV_MODULES } from '@/data/nav-modules';
+
+const FifteenYearOldRoadmap = lazy(() =>
+  import('@/components/teen/FifteenYearOldRoadmap').then((m) => ({ default: m.FifteenYearOldRoadmap })),
+);
+const AgeBlueprintSection = lazy(() =>
+  import('@/components/teen/AgeBlueprintSection').then((m) => ({ default: m.AgeBlueprintSection })),
+);
+const FALLBACK = <div className="h-40 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
 
 export function TeenProfile() {
   usePageTitle('My Real-World Money Profile');
@@ -70,7 +78,7 @@ export function TeenProfile() {
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
             {SUPPORTED_PRESET_AGES.map(age => {
-              const preset = AGE_PRESETS[age];
+              const preset = AGE_PROFILE_DEFAULTS[age];
               const isSelected = profile.age === age;
               return (
                 <button
@@ -293,11 +301,15 @@ export function TeenProfile() {
         />
       </div>
 
-      {/* Age-Tailored Financial Blueprint (Ages 14–20) */}
-      <AgeBlueprintSection age={profile.age} />
+      <ClientOnly><Suspense fallback={FALLBACK}>
+        <AgeBlueprintSection age={profile.age} />
+      </Suspense></ClientOnly>
 
-      {/* 15-Year-Old Australian Independence Roadmap */}
-      {profile.age === 15 && <FifteenYearOldRoadmap />}
+      {profile.age === 15 && (
+        <ClientOnly><Suspense fallback={FALLBACK}>
+          <FifteenYearOldRoadmap />
+        </Suspense></ClientOnly>
+      )}
 
       {/* Personalised Next Steps — guides the teen to their next module */}
       <section className="p-6 sm:p-8 rounded-3xl bg-card border border-border space-y-5" aria-labelledby="next-steps-heading">

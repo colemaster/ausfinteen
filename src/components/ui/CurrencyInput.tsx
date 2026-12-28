@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
 import { Plus, Minus, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 export interface CurrencyInputProps {
   label: string;

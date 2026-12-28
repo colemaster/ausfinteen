@@ -42,7 +42,7 @@ import {
   type QceSubjectInput,
   type SeniorSubjectForAtar,
 } from './engine';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { qcaa as __lnk_qcaa, qce_atar as __lnk_qce_atar, qtac as __lnk_qtac, tafe_qld as __lnk_tafe_qld, qld_school_based as __lnk_qld_school_based } from '@/data/links/brisbane-qld';
 
 type SchoolType = 'All' | 'State' | 'Catholic' | 'Independent';
 type SchoolRegion = 'All' | 'Brisbane Metro' | 'Gold Coast' | 'Sunshine Coast' | 'Ipswich & West' | 'Logan & Redlands' | 'Regional QLD';
@@ -520,8 +520,8 @@ export function QldSchoolsYear12() {
               ))}
             </div>
             <div className="flex flex-wrap gap-2.5 pt-1">
-              <WebReferenceLink link={OFFICIAL_WEB_LINKS.qcaa} />
-              <WebReferenceLink link={OFFICIAL_WEB_LINKS.qce_atar} />
+              <WebReferenceLink link={__lnk_qcaa} />
+              <WebReferenceLink link={__lnk_qce_atar} />
             </div>
           </Card>
         </div>
@@ -950,8 +950,8 @@ export function QldSchoolsYear12() {
             </table>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.qtac} />
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.qce_atar} />
+            <WebReferenceLink link={__lnk_qtac} />
+            <WebReferenceLink link={__lnk_qce_atar} />
           </div>
         </div>
       )}
@@ -1157,8 +1157,8 @@ export function QldSchoolsYear12() {
             </div>
 
             <div className="flex flex-wrap gap-2.5">
-              <WebReferenceLink link={OFFICIAL_WEB_LINKS.tafe_qld} />
-              <WebReferenceLink link={OFFICIAL_WEB_LINKS.qld_school_based} />
+              <WebReferenceLink link={__lnk_tafe_qld} />
+              <WebReferenceLink link={__lnk_qld_school_based} />
             </div>
           </Card>
         </div>

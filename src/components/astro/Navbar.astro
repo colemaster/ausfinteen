@@ -30,19 +30,16 @@ const MOTION_OPTIONS = [
   { value: 'reduce', label: 'Calm', title: 'Minimise animation' },
 ];
 
-const ACTIVE_INDICATOR =
-  'text-primary font-bold bg-primary/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_16px_-8px_oklch(var(--accent-l)_var(--accent-c)_var(--accent-h)/0.55)] ring-1 ring-primary/25 after:absolute after:inset-x-3 after:bottom-1 after:h-[2.5px] after:rounded-full after:bg-gradient-to-r after:from-primary after:via-violet-400 after:to-emerald-400 after:shadow-[0_0_8px_rgba(16,185,129,0.5)] after:content-[""]';
+const ACTIVE_INDICATOR = 'nav-active-pill';
 
 const navLinkClasses = (active: boolean): string =>
   `nav-link group relative flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 ${
-    active
-      ? ACTIVE_INDICATOR
-      : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 hover:-translate-y-0.5'
+    active ? ACTIVE_INDICATOR : 'nav-inactive-pill'
   }`;
 
 const dropdownItemClasses = (active: boolean): string =>
   `nav-link group relative flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs transition-all ${
-    active ? ACTIVE_INDICATOR : 'text-foreground hover:bg-muted hover:translate-x-0.5'
+    active ? ACTIVE_INDICATOR : 'nav-dropdown-inactive'
   }`;
 
 const CALC_ROUTES = [
@@ -196,10 +193,7 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
                 data-calc-route={c.route}
                 class={dropdownItemClasses(path === c.route)}
               >
-                <span
-                  class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-primary/15 to-violet-500/15 text-base ring-1 ring-border/60 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
-                  aria-hidden="true"
-                >{c.emoji}</span>
+                <span class="nav-emoji-calc" aria-hidden="true">{c.emoji}</span>
                 <span class="truncate">{c.title}</span>
                 <span class="ml-auto text-primary opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true">→</span>
               </a>
@@ -245,10 +239,7 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
                 data-module-route={m.route}
                 class={dropdownItemClasses(path === m.route)}
               >
-                <span
-                  class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500/15 to-primary/10 text-base ring-1 ring-border/60 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3"
-                  aria-hidden="true"
-                >{m.emoji}</span>
+                <span class="nav-emoji-mod" aria-hidden="true">{m.emoji}</span>
                 <span class="truncate">{m.title}</span>
               </a>
             ))}
@@ -302,7 +293,7 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
           data-sound="click"
           aria-label="Open command palette (Ctrl+K)"
           title="Command Center (Ctrl+K)"
-          class="group flex items-center gap-1.5 rounded-xl border border-transparent px-1.5 py-1.5 text-muted-foreground transition-all hover:border-border hover:bg-card/80 hover:text-foreground hover:shadow-[0_4px_12px_-6px_oklch(var(--accent-l)_var(--accent-c)_var(--accent-h)/0.45)] sm:px-2.5"
+          class="group nav-icon-btn flex items-center gap-1.5 sm:px-2.5"
         >
           <Icon name="search" class="w-4 h-4 transition-transform group-hover:scale-110 group-hover:-rotate-6" />
           <kbd class="hidden sm:inline font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-border/80 bg-card shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]">⌘K</kbd>
@@ -313,7 +304,7 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
           data-sound-toggle
           aria-label="Mute sound effects"
           title="Mute sound effects"
-          class="group rounded-xl border border-transparent p-1.5 text-muted-foreground transition-all hover:border-border hover:bg-card/80 hover:text-foreground hover:shadow-[0_4px_12px_-6px_oklch(var(--accent-l)_var(--accent-c)_var(--accent-h)/0.45)] sm:p-2"
+          class="group nav-icon-btn"
         >
           <Icon name="volume-2" class="w-4 h-4 text-primary transition-transform group-hover:scale-110" data-icon-sound-on />
           <Icon name="volume-x" class="w-4 h-4 opacity-60 hidden transition-transform group-hover:scale-110" data-icon-sound-off />
@@ -324,7 +315,7 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
           data-theme-toggle
           aria-label="Switch to Light Mode"
           title="Switch to Light Mode"
-          class="group rounded-xl border border-transparent p-1.5 text-muted-foreground transition-all hover:border-border hover:bg-card/80 hover:text-foreground hover:shadow-[0_4px_12px_-6px_oklch(var(--accent-l)_var(--accent-c)_var(--accent-h)/0.45)] sm:p-2"
+          class="group nav-icon-btn"
         >
           <Icon name="sun" class="w-4 h-4 text-amber-400 transition-transform duration-300 group-hover:rotate-45 group-hover:scale-110" data-icon-theme-dark />
           <Icon name="moon" class="w-4 h-4 text-slate-700 hidden transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" data-icon-theme-light />
@@ -339,7 +330,7 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
             aria-expanded="false"
             aria-controls="appearance-popover"
             title="Appearance"
-            class="group rounded-xl border border-transparent p-1.5 text-muted-foreground transition-all hover:border-border hover:bg-card/80 hover:text-foreground hover:shadow-[0_4px_12px_-6px_oklch(var(--accent-l)_var(--accent-c)_var(--accent-h)/0.45)] sm:p-2"
+            class="group nav-icon-btn"
           >
             <Icon name="palette" class="w-4 h-4 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
           </button>
@@ -536,11 +527,9 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
         data-astro-prefetch="hover"
         data-sound="click"
         data-close-mobile
-        class="group flex items-center gap-2.5 rounded-xl border border-transparent p-2 text-xs text-foreground transition-all duration-200 hover:border-border/70 hover:bg-muted hover:translate-x-1 hover:text-primary"
+        class="group nav-mobile-item"
       >
-        <span
-          class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-primary/15 to-violet-500/15 text-base ring-1 ring-border/60 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
-          aria-hidden="true">{c.emoji}</span>
+        <span class="nav-emoji-calc" aria-hidden="true">{c.emoji}</span>
         <span>{c.title}</span>
         <span class="ml-auto text-primary opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true">→</span>
       </a>
@@ -556,11 +545,9 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
         data-astro-prefetch="hover"
         data-sound="click"
         data-close-mobile
-        class="group flex items-center gap-2.5 rounded-xl border border-transparent p-2 text-xs text-foreground transition-all duration-200 hover:border-border/70 hover:bg-muted hover:translate-x-1 hover:text-primary"
+        class="group nav-mobile-item"
       >
-        <span
-          class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500/15 to-primary/10 text-base ring-1 ring-border/60 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3"
-          aria-hidden="true">{m.emoji}</span>
+        <span class="nav-emoji-mod" aria-hidden="true">{m.emoji}</span>
         <span>{m.title}</span>
       </a>
     ))}
@@ -620,9 +607,8 @@ const isModulesActive = NAV_MODULES.some((m) => m.route === path);
 
   const liveRoot = (): NavRoot | null => document.querySelector<NavRoot>('[data-navbar]');
 
-  const ACTIVE_INDICATOR =
-    'text-primary font-bold bg-primary/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_16px_-8px_oklch(var(--accent-l)_var(--accent-c)_var(--accent-h)/0.55)] ring-1 ring-primary/25 after:absolute after:inset-x-3 after:bottom-1 after:h-[2.5px] after:rounded-full after:bg-gradient-to-r after:from-primary after:via-violet-400 after:to-emerald-400 after:shadow-[0_0_8px_rgba(16,185,129,0.5)] after:content-[""]';
-  const INACTIVE_INDICATOR = 'text-muted-foreground hover:text-foreground hover:bg-muted/60 hover:-translate-y-0.5';
+  const ACTIVE_INDICATOR = 'nav-active-pill';
+  const INACTIVE_INDICATOR = 'nav-inactive-pill';
 
   /** classList.toggle throws on space-separated names, so apply each token. */
   const toggleClasses = (el: Element, classes: string, on: boolean) => {

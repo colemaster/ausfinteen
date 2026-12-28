@@ -8,7 +8,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ComparisonPill } from '@/components/ui/ComparisonPill';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { ato_super_guarantee as __lnk_ato_super_guarantee, ato_super_choice_form as __lnk_ato_super_choice_form } from '@/data/links/tax-super';
 import { SUPER_CO_CONTRIBUTION_2026_27 } from '@/data/constants';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { Sparkles, Info, ShieldCheck, Scale } from 'lucide-react';
@@ -479,8 +479,8 @@ export function TeenSuperCalculator() {
       />
 
       <div className="flex flex-wrap gap-2 pt-2">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_super_guarantee} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_super_choice_form} />
+        <WebReferenceLink link={__lnk_ato_super_guarantee} />
+        <WebReferenceLink link={__lnk_ato_super_choice_form} />
       </div>
     </Card>
   );

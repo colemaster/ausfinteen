@@ -311,32 +311,36 @@ export function simulateSequenceRisk(
 export function fanFromScenarioYearlies(
   scenarios: { label: string; yearly: SequenceRiskYearRow[] }[],
 ): PercentileFanPoint[] {
-  if (scenarios.length === 0) return [];
+  const count = scenarios.length;
+  if (count === 0) return [];
 
   const years = scenarios[0].yearly.length;
-  const points: PercentileFanPoint[] = [];
+  const points: PercentileFanPoint[] = new Array(years);
+  const values = new Float64Array(count);
 
   for (let y = 0; y < years; y++) {
-    const values = scenarios
-      .map(s => s.yearly[y]?.balance ?? 0)
-      .sort((a, b) => a - b);
-    points.push({
+    for (let s = 0; s < count; s++) {
+      values[s] = scenarios[s].yearly[y]?.balance ?? 0;
+    }
+    values.sort();
+    points[y] = {
       year: y + 1,
       p10: percentile(values, 0.10),
       p25: percentile(values, 0.25),
       p50: percentile(values, 0.50),
       p75: percentile(values, 0.75),
       p90: percentile(values, 0.90),
-    });
+    };
   }
   return points;
 }
 
 /** Linear-interpolated percentile of a sorted ascending array. */
-function percentile(sortedValues: number[], q: number): number {
-  if (sortedValues.length === 0) return 0;
-  if (sortedValues.length === 1) return sortedValues[0];
-  const pos = (sortedValues.length - 1) * q;
+function percentile(sortedValues: Float64Array, q: number): number {
+  const len = sortedValues.length;
+  if (len === 0) return 0;
+  if (len === 1) return sortedValues[0];
+  const pos = (len - 1) * q;
   const lower = Math.floor(pos);
   const upper = Math.ceil(pos);
   if (lower === upper) return Math.round(sortedValues[lower]);

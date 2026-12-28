@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { RotateCcw, Copy, Check, Share2 } from 'lucide-react';
 import { toast } from '@/lib/toast';
-import { sound } from '@/lib/sound-synthesizer';
-import { copyTextToClipboard, copyShareLink } from '@/lib/share-state';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 export interface CalculatorActionsProps {
@@ -41,6 +40,7 @@ export const CalculatorActions: React.FC<CalculatorActionsProps> = React.memo(
       const textToCopy = getSummaryText ? getSummaryText() : summaryText;
       if (!textToCopy) return;
 
+      const { copyTextToClipboard } = await import('@/lib/share-state');
       const ok = await copyTextToClipboard(textToCopy);
       if (ok) {
         sound.playClick();
@@ -57,6 +57,7 @@ export const CalculatorActions: React.FC<CalculatorActionsProps> = React.memo(
       if (onShare) {
         await onShare();
       } else {
+        const { copyShareLink } = await import('@/lib/share-state');
         await copyShareLink();
       }
     };

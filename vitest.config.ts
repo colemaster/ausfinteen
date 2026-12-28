@@ -8,6 +8,7 @@ export default defineConfig({
     environment: 'node',
     css: false,
     pool: 'forks',
+    isolate: false,
     deps: {
       optimizer: {
         client: {

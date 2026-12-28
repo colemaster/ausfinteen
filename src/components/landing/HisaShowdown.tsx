@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Crown, PiggyBank, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
-import { TEEN_SAVINGS_ACCOUNTS } from '@/data/teen-finance-data';
+import { TEEN_SAVINGS_ACCOUNTS } from '@/data/teen/hisa';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { SliderControl } from '@/components/ui/SliderControl';
 import { Link } from '@/lib/router';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 const PRESET_BALANCES = [500, 1000, 2000, 5000] as const;

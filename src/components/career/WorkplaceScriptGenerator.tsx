@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { MessageSquare, Copy, Check, Sparkles } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 export function WorkplaceScriptGenerator() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);

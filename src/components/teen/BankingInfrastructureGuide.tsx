@@ -2,7 +2,8 @@ import { useState, useId } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Tabs } from '@/components/ui/Tabs';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { apra_fcs as __lnk_apra_fcs, moneysmart_banking as __lnk_moneysmart_banking, payid_platform as __lnk_payid_platform, payto_platform as __lnk_payto_platform, osko_platform as __lnk_osko_platform, npp_australia as __lnk_npp_australia, accc_cdr as __lnk_accc_cdr, oaic_cdr_privacy as __lnk_oaic_cdr_privacy } from '@/data/links/investing-banking';
+import { acsc_cyber_safety as __lnk_acsc_cyber_safety } from '@/data/links/debt-consumer';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import {
   Landmark,
@@ -417,8 +418,8 @@ export function BankingInfrastructureGuide() {
           </div>
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.apra_fcs} />
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_banking} />
+            <WebReferenceLink link={__lnk_apra_fcs} />
+            <WebReferenceLink link={__lnk_moneysmart_banking} />
           </div>
         </div>
       )}
@@ -612,10 +613,10 @@ export function BankingInfrastructureGuide() {
           </Card>
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.payid_platform} />
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.payto_platform} />
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.osko_platform} />
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.npp_australia} />
+            <WebReferenceLink link={__lnk_payid_platform} />
+            <WebReferenceLink link={__lnk_payto_platform} />
+            <WebReferenceLink link={__lnk_osko_platform} />
+            <WebReferenceLink link={__lnk_npp_australia} />
           </div>
         </div>
       )}
@@ -730,9 +731,9 @@ export function BankingInfrastructureGuide() {
           </Card>
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.accc_cdr} />
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.oaic_cdr_privacy} />
-            <WebReferenceLink link={OFFICIAL_WEB_LINKS.acsc_cyber_safety} />
+            <WebReferenceLink link={__lnk_accc_cdr} />
+            <WebReferenceLink link={__lnk_oaic_cdr_privacy} />
+            <WebReferenceLink link={__lnk_acsc_cyber_safety} />
           </div>
         </div>
       )}

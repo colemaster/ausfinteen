@@ -7,7 +7,7 @@
  * Fitness) and ATO PAYG withholding rules, all read from '@/data'.
  */
 
-import { JUNIOR_AWARD_RATES, PENALTY_RATES } from '@/data/teen-finance-data';
+import { JUNIOR_AWARD_RATES, PENALTY_RATES } from '@/data/teen/awards';
 import { SUPER_RULES } from '@/data/super-rules';
 
 export type AwardName = keyof typeof JUNIOR_AWARD_RATES;

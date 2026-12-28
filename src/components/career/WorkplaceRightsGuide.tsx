@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import {
-  OFFICIAL_WEB_LINKS,
-  MINIMUM_SHIFT_LENGTHS,
-  MEAL_AND_REST_BREAKS,
-  AU_STATE_WORKING_HOURS_RULES,
-} from '@/data/teen-finance-data';
+import { fairwork_minimum_shifts as __lnk_fairwork_minimum_shifts, fairwork_breaks as __lnk_fairwork_breaks, fairwork_unpaid_trials as __lnk_fairwork_unpaid_trials, safework_au as __lnk_safework_au, fairwork_payslip as __lnk_fairwork_payslip } from '@/data/links/work-career';
+import { MINIMUM_SHIFT_LENGTHS, MEAL_AND_REST_BREAKS, AU_STATE_WORKING_HOURS_RULES } from '@/data/teen/work';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import {
   ShieldAlert,
@@ -23,7 +19,7 @@ import {
   XCircle,
   HelpCircle,
 } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 export function WorkplaceRightsGuide() {
   // State for interactive "Is My Trial Shift Legal?" Validator
@@ -602,11 +598,11 @@ export function WorkplaceRightsGuide() {
       </Card>
 
       <div className="flex flex-wrap gap-2 pt-2">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_minimum_shifts} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_breaks} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_unpaid_trials} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.safework_au} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_payslip} />
+        <WebReferenceLink link={__lnk_fairwork_minimum_shifts} />
+        <WebReferenceLink link={__lnk_fairwork_breaks} />
+        <WebReferenceLink link={__lnk_fairwork_unpaid_trials} />
+        <WebReferenceLink link={__lnk_safework_au} />
+        <WebReferenceLink link={__lnk_fairwork_payslip} />
       </div>
     </div>
   );

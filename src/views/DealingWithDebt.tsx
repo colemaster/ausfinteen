@@ -1,5 +1,5 @@
-import { dealingWithDebtModule as moduleData } from '@/data/modules/dealing-with-debt';
-import { TopicGuideAccordion } from '@/components/shared/TopicGuideAccordion';
+import { lazy, Suspense } from 'react';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 import { BNPLDebtTrapVisualizer } from '@/calculators/teen-debt/BNPLDebtTrapVisualizer';
 import { ModulePrevNext } from '@/components/shared/ModulePrevNext';
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
@@ -19,6 +19,21 @@ import { Badge } from '@/components/ui/Badge';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { usePageTitle } from '@/hooks/usePageTitle';
 
+const DealingWithDebtTopics = lazy(() =>
+  Promise.all([
+    import('@/data/modules/dealing-with-debt'),
+    import('@/components/shared/TopicGuideAccordion'),
+  ]).then(([dataMod, accMod]) => ({
+    default: () => (
+      <accMod.TopicGuideAccordion
+        topics={dataMod.dealingWithDebtModule.topics}
+        title="What Will I Learn in Dealing with Debt?"
+      />
+    ),
+  })),
+);
+const FALLBACK = <div className="h-40 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
+
 export function DealingWithDebt() {
   usePageTitle('Dealing With Debt · BNPL & Credit Scores');
 
@@ -29,16 +44,16 @@ export function DealingWithDebt() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <div className="flex items-center gap-3 mb-1">
-              <span className="text-4xl" aria-hidden="true">{moduleData.emoji}</span>
+              <span className="text-4xl" aria-hidden="true">💥</span>
               <Badge variant="danger" className="text-xs font-bold uppercase tracking-wider">
                 Module 9 • Dealing with Debt
               </Badge>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-              {moduleData.title}
+              Dealing with Debt
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              {moduleData.description}
+              Avoid Buy Now Pay Later (BNPL) debt traps, credit card interest, debt snowball strategies, and protect your credit score.
             </p>
           </div>
           <div className="md:col-span-4 hidden md:flex justify-center">
@@ -259,7 +274,9 @@ export function DealingWithDebt() {
 
       {/* Accordion Topics */}
       <div className="calculator-section">
-        <TopicGuideAccordion topics={moduleData.topics} title="What Will I Learn in Dealing with Debt?" />
+        <ClientOnly><Suspense fallback={FALLBACK}>
+        <DealingWithDebtTopics />
+      </Suspense></ClientOnly>
       </div>
 
       <ModulePrevNext currentId="dealing-with-debt" />

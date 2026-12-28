@@ -1,22 +1,48 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 import { useSearchParams } from '@/lib/router';
-import { careersEmploymentModule as moduleData } from '@/data/modules/careers-employment';
-import { TopicGuideAccordion } from '@/components/shared/TopicGuideAccordion';
-import { PayslipAnalyzer } from '@/calculators/teen-job/PayslipAnalyzer';
-import { PenaltyShiftCalculatorWidget } from '@/components/career/PenaltyShiftCalculatorWidget';
-import { GovernmentFormsVault } from '@/components/career/GovernmentFormsVault';
-import { WorkplaceRightsGuide } from '@/components/career/WorkplaceRightsGuide';
-import { WorkplaceScriptGenerator } from '@/components/career/WorkplaceScriptGenerator';
-import { TeenResumeBuilder } from '@/components/career/TeenResumeBuilder';
 import { ModulePrevNext } from '@/components/shared/ModulePrevNext';
-import { FifteenYearOldRoadmap } from '@/components/teen/FifteenYearOldRoadmap';
+import { PayslipAnalyzer } from '@/calculators/teen-job/PayslipAnalyzer';
 import { Briefcase, FileText, ShieldAlert, MessageSquare, Award, BookOpen, Clock, Compass } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTeenProfile } from '@/context/TeenProfileContext';
-
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
+
+const FifteenYearOldRoadmap = lazy(() =>
+  import('@/components/teen/FifteenYearOldRoadmap').then((m) => ({ default: m.FifteenYearOldRoadmap })),
+);
+const PenaltyShiftCalculatorWidget = lazy(() =>
+  import('@/components/career/PenaltyShiftCalculatorWidget').then((m) => ({ default: m.PenaltyShiftCalculatorWidget })),
+);
+const GovernmentFormsVault = lazy(() =>
+  import('@/components/career/GovernmentFormsVault').then((m) => ({ default: m.GovernmentFormsVault })),
+);
+const WorkplaceRightsGuide = lazy(() =>
+  import('@/components/career/WorkplaceRightsGuide').then((m) => ({ default: m.WorkplaceRightsGuide })),
+);
+const WorkplaceScriptGenerator = lazy(() =>
+  import('@/components/career/WorkplaceScriptGenerator').then((m) => ({ default: m.WorkplaceScriptGenerator })),
+);
+const TeenResumeBuilder = lazy(() =>
+  import('@/components/career/TeenResumeBuilder').then((m) => ({ default: m.TeenResumeBuilder })),
+);
+const CareersTopicsTab = lazy(() =>
+  Promise.all([
+    import('@/data/modules/careers-employment'),
+    import('@/components/shared/TopicGuideAccordion'),
+  ]).then(([dataMod, accMod]) => ({
+    default: () => (
+      <accMod.TopicGuideAccordion
+        title="First Job & Work Rights Knowledge Base"
+        topics={dataMod.careersEmploymentModule.topics}
+      />
+    ),
+  })),
+);
+
+const TAB_FALLBACK = <div className="h-48 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
 
 const TABS = [
   { id: 'roadmap', label: '15yo Roadmap', icon: Compass },
@@ -73,13 +99,13 @@ export function CareersEmployment() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <div className="flex items-center gap-3 mb-1">
-              <span className="text-4xl" aria-hidden="true">{moduleData.emoji}</span>
+              <span className="text-4xl" aria-hidden="true">💼</span>
               <Badge variant="default" className="text-xs font-bold uppercase tracking-wider">
                 Module 2 • First Job & Career Super-Module
               </Badge>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-              {moduleData.title}
+              Careers & Employment
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
               Everything you need for your first Australian job: Junior Award pay rates, Saturday/Sunday penalty rates, ATO TFN & Super forms, unpaid trial shift rules, Barefoot Investor paycheck automation, and workplace conversation scripts!
@@ -131,21 +157,20 @@ export function CareersEmployment() {
         </div>
       </div>
 
-      {/* Tab content — one keyed CSS fade instead of an exit-animation tree. */}
+      {/* Tab content — default tab eager, secondary tabs lazy-loaded on demand. */}
       <div key={activeTab} className="animate-fade-in space-y-6">
-          {activeTab === 'roadmap' && <FifteenYearOldRoadmap />}
-          {activeTab === 'calc' && <PayslipAnalyzer />}
-          {activeTab === 'penalty' && <PenaltyShiftCalculatorWidget />}
-          {activeTab === 'forms' && <GovernmentFormsVault />}
-          {activeTab === 'rights' && <WorkplaceRightsGuide />}
-          {activeTab === 'scripts' && <WorkplaceScriptGenerator />}
-          {activeTab === 'resume' && <TeenResumeBuilder />}
-          {activeTab === 'topics' && (
-            <TopicGuideAccordion
-              title="First Job & Work Rights Knowledge Base"
-              topics={moduleData.topics}
-            />
-          )}
+        {activeTab === 'calc' && <PayslipAnalyzer />}
+        {activeTab !== 'calc' && (
+          <ClientOnly><Suspense fallback={TAB_FALLBACK}>
+            {activeTab === 'roadmap' && <FifteenYearOldRoadmap />}
+            {activeTab === 'penalty' && <PenaltyShiftCalculatorWidget />}
+            {activeTab === 'forms' && <GovernmentFormsVault />}
+            {activeTab === 'rights' && <WorkplaceRightsGuide />}
+            {activeTab === 'scripts' && <WorkplaceScriptGenerator />}
+            {activeTab === 'resume' && <TeenResumeBuilder />}
+            {activeTab === 'topics' && <CareersTopicsTab />}
+          </Suspense></ClientOnly>
+        )}
       </div>
 
       <PrintShareFAB />

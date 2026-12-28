@@ -4,8 +4,9 @@ import { Badge } from '@/components/ui/Badge';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { SliderControl } from '@/components/ui/SliderControl';
 import { StatCard } from '@/components/ui/StatCard';
-import { SAVINGS_GOALS_FRAMEWORKS } from '@/data/teen-finance-data';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { SAVINGS_GOALS_FRAMEWORKS } from '@/data/teen/goals';
+import { moneysmart_saving_goals as __lnk_moneysmart_saving_goals, moneysmart_budget as __lnk_moneysmart_budget, barefoot_teen_buckets as __lnk_barefoot_teen_buckets } from '@/data/links/general';
+import { qld_prepl as __lnk_qld_prepl } from '@/data/links/brisbane-qld';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import {
   Target,
@@ -22,8 +23,8 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
-import confetti from 'canvas-confetti';
+import { soundLazy as sound } from '@/lib/sound-lazy';
+import { fireConfetti } from '@/lib/confetti';
 import {
   calcGoalMilestones,
   getSinkingFundPlan,
@@ -254,7 +255,7 @@ export function SavingsGoalsPlanner() {
     if (next >= targetAmount && currentSavings < targetAmount) {
       sound.playGoalCelebration();
       try {
-        confetti({
+        fireConfetti({
           particleCount: 80,
           spread: 80,
           origin: { y: 0.4 },
@@ -272,7 +273,7 @@ export function SavingsGoalsPlanner() {
     if (pct >= 100) {
       sound.playGoalCelebration();
       try {
-        confetti({
+        fireConfetti({
           particleCount: 80,
           spread: 80,
           origin: { y: 0.4 },
@@ -814,10 +815,10 @@ export function SavingsGoalsPlanner() {
       </Card>
 
       <div className="pt-2 flex flex-wrap gap-2">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_saving_goals} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_budget} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.barefoot_teen_buckets} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.qld_prepl} />
+        <WebReferenceLink link={__lnk_moneysmart_saving_goals} />
+        <WebReferenceLink link={__lnk_moneysmart_budget} />
+        <WebReferenceLink link={__lnk_barefoot_teen_buckets} />
+        <WebReferenceLink link={__lnk_qld_prepl} />
       </div>
     </Card>
   );

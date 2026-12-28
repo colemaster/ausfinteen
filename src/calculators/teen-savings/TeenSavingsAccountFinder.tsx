@@ -4,8 +4,12 @@ import { NumberInput } from '@/components/ui/NumberInput';
 import { Badge } from '@/components/ui/Badge';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { TEEN_SAVINGS_ACCOUNTS } from '@/data/teen-finance-data';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { TEEN_SAVINGS_ACCOUNTS } from '@/data/teen/hisa';
+import { apra_fcs as __lnk_apra_fcs, moneysmart_banking as __lnk_moneysmart_banking, moneysmart_compound as __lnk_moneysmart_compound } from '@/data/links/investing-banking';
+import { ato_tfn_bank as __lnk_ato_tfn_bank } from '@/data/links/tax-super';
+import { moneysmart_saving_goals as __lnk_moneysmart_saving_goals } from '@/data/links/general';
+import { scamwatch_au as __lnk_scamwatch_au, acsc_cyber_safety as __lnk_acsc_cyber_safety } from '@/data/links/debt-consumer';
+import { fairwork_young_workers as __lnk_fairwork_young_workers } from '@/data/links/work-career';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import {
   Sparkles,
@@ -32,8 +36,8 @@ import {
   type AccountHabits,
 } from './engine';
 import { formatCurrency } from '@/utils/formatters';
-import { sound } from '@/lib/sound-synthesizer';
-import confetti from 'canvas-confetti';
+import { soundLazy as sound } from '@/lib/sound-lazy';
+import { fireConfetti } from '@/lib/confetti';
 
 type AgeFilter = 'all' | '15yo' | '16-17' | '18+';
 
@@ -186,7 +190,7 @@ export function TeenSavingsAccountFinder() {
     if (savingsBalance >= target) {
       sound.playGoalCelebration();
       try {
-        confetti({
+        fireConfetti({
           particleCount: 60,
           spread: 70,
           origin: { y: 0.4 },
@@ -858,14 +862,14 @@ export function TeenSavingsAccountFinder() {
       />
 
       <div className="pt-2 flex flex-wrap gap-2">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.apra_fcs} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_tfn_bank} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_banking} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_saving_goals} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.moneysmart_compound} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.scamwatch_au} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.acsc_cyber_safety} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.fairwork_young_workers} />
+        <WebReferenceLink link={__lnk_apra_fcs} />
+        <WebReferenceLink link={__lnk_ato_tfn_bank} />
+        <WebReferenceLink link={__lnk_moneysmart_banking} />
+        <WebReferenceLink link={__lnk_moneysmart_saving_goals} />
+        <WebReferenceLink link={__lnk_moneysmart_compound} />
+        <WebReferenceLink link={__lnk_scamwatch_au} />
+        <WebReferenceLink link={__lnk_acsc_cyber_safety} />
+        <WebReferenceLink link={__lnk_fairwork_young_workers} />
       </div>
     </Card>
   );

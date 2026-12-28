@@ -7,8 +7,7 @@ import {
 import { OdometerCounter } from '@/components/shared/OdometerCounter';
 import { QuickPresetBar, type ScenarioPreset } from '../../components/ui/QuickPresetBar';
 import { CalculatorActions } from '../../components/shared/CalculatorActions';
-import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import {
   FileText,
   Home,
@@ -273,12 +272,15 @@ export function CGTEngineCalc() {
   const wasRentedOut = assetType === 'property' && electedSixYear && rentedMonths > 0;
   const [showShareModal, setShowShareModal] = useState<boolean>(false);
   const [shareUrl, setShareUrl] = useState<string>('');
+  const [shareQrSvg, setShareQrSvg] = useState('');
   const [activePreset, setActivePreset] = useState<string | undefined>(undefined);
   const [activeEducationalTab, setActiveEducationalTab] = useState<'minors' | 'elements' | 'losses' | 'sixyear'>('minors');
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.location.hash.includes('plan=')) return;
-    decodePlanFromHash<Partial<CGTPreset>>(window.location.hash).then(restored => {
+    void import('@/lib/share-state')
+      .then(m => m.decodePlanFromHash<Partial<CGTPreset>>(window.location.hash))
+      .then(restored => {
       if (!restored) return;
       if (restored.assetType !== undefined) setAssetType(restored.assetType);
       if (restored.taxpayerEntity !== undefined) setTaxpayerEntity(restored.taxpayerEntity);
@@ -403,7 +405,7 @@ export function CGTEngineCalc() {
     isAustralianResident,
   ]);
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     sound.playClick();
     const headers = ['CGT Schedule Item', 'Amount / Value'];
     const rows = [
@@ -426,7 +428,7 @@ export function CGTEngineCalc() {
       ['CGT Tax Payable to ATO', result.cgtTaxPayable],
       ['Effective CGT Rate on Gross Gain', `${result.effectiveCGTRateOnGrossGain}%`],
     ];
-    exportToCSV('Capital_Gains_Tax_Schedule.csv', headers, rows);
+    (await import('@/lib/share-state')).exportToCSV('Capital_Gains_Tax_Schedule.csv', headers, rows);
     toast.success('CGT schedule exported to CSV!');
   };
 
@@ -450,8 +452,10 @@ export function CGTEngineCalc() {
       electedSixYear,
       rentedMonths,
     };
+    const { writePlanToUrlHash, generateSimpleQRCodeSVG } = await import('@/lib/share-state');
     const url = await writePlanToUrlHash(state);
     setShareUrl(url);
+    setShareQrSvg(generateSimpleQRCodeSVG(url, 160));
     setShowShareModal(true);
     toast.success('Shareable link copied to clipboard!');
   };
@@ -1414,7 +1418,7 @@ export function CGTEngineCalc() {
               </button>
             </div>
 
-            <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: generateSimpleQRCodeSVG(shareUrl, 160) }} />
+            <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: shareQrSvg }} />
 
             <input
               type="text"

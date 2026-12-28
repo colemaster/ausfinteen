@@ -58,7 +58,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * MainActivity for AusTeen Money / AusFinTools (v7.14.0).
+ * MainActivity for AusTeen Money / AusFinTools (v7.16.0).
  *
  * Hosts the complete offline Astro 7 + React 19 application bundle inside a
  * hardware-accelerated Chromium WebView served via a virtual HTTPS origin
@@ -506,7 +506,17 @@ public class MainActivity extends Activity {
         if (cleanPath.isEmpty()) {
             candidates = new String[]{ASSET_ROOT + "/index.html"};
         } else if (hasFileExtension(cleanPath)) {
-            candidates = new String[]{ASSET_ROOT + "/" + cleanPath};
+            if (cleanPath.toLowerCase(Locale.ROOT).endsWith(".jpg")
+                    || cleanPath.toLowerCase(Locale.ROOT).endsWith(".jpeg")) {
+                String stem = cleanPath.replaceFirst("(?i)\\.jpe?g$", "");
+                candidates = new String[]{
+                        ASSET_ROOT + "/" + cleanPath,
+                        ASSET_ROOT + "/" + stem + ".webp",
+                        ASSET_ROOT + "/" + stem + ".avif"
+                };
+            } else {
+                candidates = new String[]{ASSET_ROOT + "/" + cleanPath};
+            }
         } else {
             String trimmed = cleanPath.endsWith("/")
                     ? cleanPath.substring(0, cleanPath.length() - 1)

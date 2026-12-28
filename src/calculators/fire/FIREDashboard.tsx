@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Tabs } from '../../components/ui/Tabs';
 import { Assumptions } from '../../components/shared/Assumptions';
 import { Disclaimer } from '../../components/shared/Disclaimer';
 import { AboutCalc } from '../../components/shared/AboutCalc';
 import { ClassicFIRE } from './ClassicFIRE';
-import { CoastFIRE } from './CoastFIRE';
-import { BaristaFIRE } from './BaristaFIRE';
-import { LeanVsFat } from './LeanVsFat';
-import { SuperBridge } from './SuperBridge';
 import { usePortfolio } from '../../context/PortfolioContext';
+
+const CoastFIRE = lazy(() => import('./CoastFIRE').then((m) => ({ default: m.CoastFIRE })));
+const BaristaFIRE = lazy(() => import('./BaristaFIRE').then((m) => ({ default: m.BaristaFIRE })));
+const LeanVsFat = lazy(() => import('./LeanVsFat').then((m) => ({ default: m.LeanVsFat })));
+const SuperBridge = lazy(() => import('./SuperBridge').then((m) => ({ default: m.SuperBridge })));
+const TAB_FALLBACK = <div className="h-48 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
 
 const TABS = [
   { id: 'classic', label: 'Classic FIRE' },
@@ -120,35 +122,39 @@ export function FIREDashboard() {
             onReturnRateChange={setReturnRate}
           />
         )}
-        {activeTab === 'coast' && (
-          <CoastFIRE
-            currentInvestments={currentInvestments}
-            returnRate={returnRate}
-          />
-        )}
-        {activeTab === 'barista' && (
-          <BaristaFIRE
-            currentInvestments={currentInvestments}
-            returnRate={returnRate}
-            currentAge={currentAge}
-          />
-        )}
-        {activeTab === 'leanfat' && (
-          <LeanVsFat
-            currentInvestments={currentInvestments}
-            annualSavings={annualSavings}
-            returnRate={returnRate}
-          />
-        )}
-        {activeTab === 'superbridge' && (
-          <SuperBridge
-            currentAge={currentAge}
-            nonSuperBalance={currentInvestments}
-            superBalance={superBalance}
-            onSuperBalanceChange={setSuperOverride}
-            superBalanceLocked={superBalanceLocked}
-            returnRate={returnRate}
-          />
+        {activeTab !== 'classic' && (
+          <Suspense fallback={TAB_FALLBACK}>
+            {activeTab === 'coast' && (
+              <CoastFIRE
+                currentInvestments={currentInvestments}
+                returnRate={returnRate}
+              />
+            )}
+            {activeTab === 'barista' && (
+              <BaristaFIRE
+                currentInvestments={currentInvestments}
+                returnRate={returnRate}
+                currentAge={currentAge}
+              />
+            )}
+            {activeTab === 'leanfat' && (
+              <LeanVsFat
+                currentInvestments={currentInvestments}
+                annualSavings={annualSavings}
+                returnRate={returnRate}
+              />
+            )}
+            {activeTab === 'superbridge' && (
+              <SuperBridge
+                currentAge={currentAge}
+                nonSuperBalance={currentInvestments}
+                superBalance={superBalance}
+                onSuperBalanceChange={setSuperOverride}
+                superBalanceLocked={superBalanceLocked}
+                returnRate={returnRate}
+              />
+            )}
+          </Suspense>
         )}
       </div>
 

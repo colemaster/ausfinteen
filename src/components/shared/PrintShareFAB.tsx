@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Share2, Printer, ArrowUp, Check } from 'lucide-react';
-import { shareNative } from '@/lib/share-state';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 export function PrintShareFAB() {
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
@@ -17,6 +16,7 @@ export function PrintShareFAB() {
 
   const handleShare = async () => {
     sound.playClick();
+    const { shareNative } = await import('@/lib/share-state');
     const result = await shareNative({
       title: document.title,
       text: 'Check out this Australian personal finance guide on AusFinTools!',

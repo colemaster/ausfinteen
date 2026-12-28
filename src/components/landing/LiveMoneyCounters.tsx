@@ -1,6 +1,7 @@
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { OdometerCounter } from '@/components/shared/OdometerCounter';
-import { AGE_PRESETS, TEEN_SAVINGS_ACCOUNTS } from '@/data/teen-finance-data';
+import { AGE_PROFILE_DEFAULTS } from '@/data/teen-age-defaults';
+import { TEEN_SAVINGS_ACCOUNTS } from '@/data/teen/hisa';
 import {
   HELP_REPAYMENT_THRESHOLDS_2026_27,
   WEEKS_PER_YEAR,
@@ -12,7 +13,7 @@ export function LiveMoneyCounters(): React.JSX.Element {
   const reduceMotion = useReducedMotionSafe();
 
   // (1) 15yo Fast Food casual weekly take-home
-  const teen15 = AGE_PRESETS[15];
+  const teen15 = AGE_PROFILE_DEFAULTS[15];
   const weeklyTakeHome: number = teen15.hourlyRate * teen15.hoursPerWeek;
 
   // (2) $500 Mojo buffer growth at the BOQ youth rate

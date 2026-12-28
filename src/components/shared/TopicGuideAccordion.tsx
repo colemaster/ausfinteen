@@ -5,7 +5,7 @@ import type { TopicGuide } from '@/data/mandy-topics';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { ActionStepBadge } from '@/components/shared/ActionStepBadge';
 import { ChevronDown, ChevronUp, Sparkles, HelpCircle } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 interface TopicGuideAccordionProps {
   topics: TopicGuide[];

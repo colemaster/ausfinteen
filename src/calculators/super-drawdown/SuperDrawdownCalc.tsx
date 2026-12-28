@@ -10,8 +10,7 @@ import { MonteCarloFanChart } from '@/components/shared/MonteCarloFanChart';
 import { OdometerCounter } from '@/components/shared/OdometerCounter';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { formatCurrency } from '@/utils/formatters';
 import {
   Coins,
@@ -71,6 +70,7 @@ export function SuperDrawdownCalc() {
   const [isHomeowner, setIsHomeowner] = useState<boolean>(true);
   const [showShareModal, setShowShareModal] = useState<boolean>(false);
   const [shareUrl, setShareUrl] = useState<string>('');
+  const [shareQrSvg, setShareQrSvg] = useState('');
   const [activePreset, setActivePreset] = useState<string | undefined>();
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export function SuperDrawdownCalc() {
     const hash = window.location.hash;
     if (hash.startsWith('#plan=')) {
       const encoded = hash.slice('#plan='.length);
-      decodePlanFromHash<{
+      import('@/lib/share-state').then(m => m.decodePlanFromHash<{
         retirementAge?: number;
         superBalance?: number;
         desiredIncome?: number;
@@ -87,7 +87,7 @@ export function SuperDrawdownCalc() {
         lumpSum?: number;
         relationshipStatus?: 'single' | 'couple';
         isHomeowner?: boolean;
-      }>(encoded).then(plan => {
+      }>(encoded)).then(plan => {
         if (!plan) return;
         if (typeof plan.retirementAge === 'number') setRetirementAge(plan.retirementAge);
         if (typeof plan.superBalance === 'number') setSuperBalance(plan.superBalance);
@@ -208,7 +208,7 @@ export function SuperDrawdownCalc() {
     ].join('\n');
   }, [superBalance, retirementAge, desiredIncome, expectedReturn, inflationRate, simResult, pensionAt67]);
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     sound.playClick();
     const headers = [
       'Age',
@@ -228,7 +228,7 @@ export function SuperDrawdownCalc() {
       r.totalIncome,
       r.endingBalance,
     ]);
-    exportToCSV('Retirement_Drawdown_and_Age_Pension.csv', headers, rows);
+    (await import('@/lib/share-state')).exportToCSV('Retirement_Drawdown_and_Age_Pension.csv', headers, rows);
     toast.success('Retirement schedule exported to CSV!');
   };
 
@@ -245,8 +245,10 @@ export function SuperDrawdownCalc() {
       relationshipStatus,
       isHomeowner,
     };
+    const { writePlanToUrlHash, generateSimpleQRCodeSVG } = await import('@/lib/share-state');
     const url = await writePlanToUrlHash(state);
     setShareUrl(url);
+    setShareQrSvg(generateSimpleQRCodeSVG(url, 160));
     setShowShareModal(true);
     toast.success('Shareable link copied to clipboard!');
   };
@@ -661,7 +663,7 @@ export function SuperDrawdownCalc() {
               </button>
             </div>
 
-            <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: generateSimpleQRCodeSVG(shareUrl, 160) }} />
+            <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: shareQrSvg }} />
 
             <input
               type="text"

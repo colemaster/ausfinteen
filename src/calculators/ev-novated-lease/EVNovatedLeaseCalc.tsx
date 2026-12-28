@@ -2,8 +2,7 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { calculateEVNovatedLease, EV_LEASE_CONSTANTS } from './engine';
 import { OdometerCounter } from '@/components/shared/OdometerCounter';
 import { CalculatorActions } from '../../components/shared/CalculatorActions';
-import { sound } from '@/lib/sound-synthesizer';
-import { exportToCSV, decodePlanFromHash, writePlanToUrlHash, generateSimpleQRCodeSVG } from '@/lib/share-state';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import {
   Zap,
   Car,
@@ -48,6 +47,7 @@ export function EVNovatedLeaseCalc() {
   const [showShareModal, setShowShareModal] = useState<boolean>(false);
   const [showRfbaHelp, setShowRfbaHelp] = useState<boolean>(false);
   const [shareUrl, setShareUrl] = useState<string>('');
+  const [shareQrSvg, setShareQrSvg] = useState('');
 
   const annualKm = 15000;
   const leaseRate = 8.25;
@@ -59,7 +59,7 @@ export function EVNovatedLeaseCalc() {
     const hash = window.location.hash;
     if (hash.startsWith('#plan=')) {
       const encoded = hash.slice('#plan='.length);
-      decodePlanFromHash<{
+      import('@/lib/share-state').then(m => m.decodePlanFromHash<{
         vehiclePrice?: number;
         annualSalary?: number;
         leaseTerm?: number;
@@ -67,7 +67,7 @@ export function EVNovatedLeaseCalc() {
         phevGrandfathered?: boolean;
         safeHarbourRate?: number;
         useIndexedLct?: boolean;
-      }>(encoded).then(plan => {
+      }>(encoded)).then(plan => {
         if (!plan) return;
         if (typeof plan.vehiclePrice === 'number') setVehiclePrice(plan.vehiclePrice);
         if (typeof plan.annualSalary === 'number') setAnnualSalary(plan.annualSalary);
@@ -110,7 +110,7 @@ export function EVNovatedLeaseCalc() {
     useIndexedLct,
   ]);
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     sound.playClick();
     const headers = ['Metric', 'Value'];
     const rows = [
@@ -133,7 +133,7 @@ export function EVNovatedLeaseCalc() {
       ['Total Savings vs Cash Purchase', `$${result.totalSavingsVsCash}`],
       ['Total Savings vs Car Loan', `$${result.totalSavingsVsLoan}`],
     ];
-    exportToCSV('EV_Novated_Lease_Comparison.csv', headers, rows);
+    (await import('@/lib/share-state')).exportToCSV('EV_Novated_Lease_Comparison.csv', headers, rows);
     toast.success('Lease comparison exported to CSV!');
   };
 
@@ -175,8 +175,10 @@ export function EVNovatedLeaseCalc() {
       safeHarbourRate,
       useIndexedLct,
     };
+    const { writePlanToUrlHash, generateSimpleQRCodeSVG } = await import('@/lib/share-state');
     const url = await writePlanToUrlHash(state);
     setShareUrl(url);
+    setShareQrSvg(generateSimpleQRCodeSVG(url, 160));
     setShowShareModal(true);
     toast.success('Shareable link copied to clipboard!');
   };
@@ -695,7 +697,7 @@ export function EVNovatedLeaseCalc() {
               </button>
             </div>
 
-            <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: generateSimpleQRCodeSVG(shareUrl, 160) }} />
+            <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: shareQrSvg }} />
 
             <input
               type="text"

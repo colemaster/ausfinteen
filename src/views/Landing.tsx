@@ -26,8 +26,9 @@ import { SUPER_RULES } from '@/data/super-rules';
 import { QLD_STAMP_DUTY } from '@/data/stamp-duty-tables';
 import { TickerMarquee, type TickerItem } from '@/components/ui/TickerMarquee';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { prefetchRoute } from '@/utils/prefetch';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 
 // Above-the-fold components — eagerly loaded for instant FCP/LCP
 import { Hero15yo } from '@/components/landing/Hero15yo';
@@ -371,7 +372,7 @@ export function Landing() {
 
       {/* Start-here recommender */}
       <section className="calculator-section" aria-label="Find your starting point">
-        <Suspense fallback={null}><StartHereQuiz /></Suspense>
+        <ClientOnly><Suspense fallback={null}><StartHereQuiz /></Suspense></ClientOnly>
       </section>
 
       {/* 15→18 journey rail */}
@@ -490,19 +491,19 @@ export function Landing() {
 
       {/* Youth money widgets: HISA showdown, penalty pay, 50c fares, compounding */}
       <section className="calculator-section" aria-label="Youth savings and pay boosters">
-        <Suspense fallback={null}><HisaShowdown /></Suspense>
+        <ClientOnly><Suspense fallback={null}><HisaShowdown /></Suspense></ClientOnly>
       </section>
 
       <section className="calculator-section" aria-label="Weekend penalty pay booster">
-        <Suspense fallback={null}><PenaltyPayBooster /></Suspense>
+        <ClientOnly><Suspense fallback={null}><PenaltyPayBooster /></Suspense></ClientOnly>
       </section>
 
       <section className="calculator-section" aria-label="50 cent fare savings">
-        <Suspense fallback={null}><FiftyCentWins /></Suspense>
+        <ClientOnly><Suspense fallback={null}><FiftyCentWins /></Suspense></ClientOnly>
       </section>
 
       <section className="calculator-section" aria-label="Compound growth from 15">
-        <Suspense fallback={null}><CompoundRocket /></Suspense>
+        <ClientOnly><Suspense fallback={null}><CompoundRocket /></Suspense></ClientOnly>
       </section>
 
       {/* 2026 Top Calculators Bento Showcase */}
@@ -643,19 +644,19 @@ export function Landing() {
 
       {/* Schools, uni pathways, year map, topic spotlight */}
       <section className="calculator-section" aria-label="Find your high school">
-        <Suspense fallback={null}><SchoolSpotlight /></Suspense>
+        <ClientOnly><Suspense fallback={null}><SchoolSpotlight /></Suspense></ClientOnly>
       </section>
 
       <section className="calculator-section" aria-label="University pathways and QTAC dates">
-        <Suspense fallback={null}><UniPathways /></Suspense>
+        <ClientOnly><Suspense fallback={null}><UniPathways /></Suspense></ClientOnly>
       </section>
 
       <section className="calculator-section" aria-label="Your money year map">
-        <Suspense fallback={null}><JourneyMap /></Suspense>
+        <ClientOnly><Suspense fallback={null}><JourneyMap /></Suspense></ClientOnly>
       </section>
 
       <section className="calculator-section" aria-label="Featured money guides">
-        <Suspense fallback={null}><TopicSpotlight /></Suspense>
+        <ClientOnly><Suspense fallback={null}><TopicSpotlight /></Suspense></ClientOnly>
       </section>
 
       {/* 11 Mandy Money Modules Grid */}
@@ -751,17 +752,19 @@ export function Landing() {
       </section>
 
       {/* "What Will I Learn?" Topic Selector — Lazy Loaded */}
-      <Suspense fallback={null}>
-        <WhatWillILearnPreview compact={compact} />
-      </Suspense>
+      <ClientOnly>
+        <Suspense fallback={null}>
+          <WhatWillILearnPreview compact={compact} />
+        </Suspense>
+      </ClientOnly>
 
       {/* Money myths, scam shield, trust, FAQ */}
       <section className="calculator-section" aria-label="Money myths debunked">
-        <Suspense fallback={null}><MoneyMyths /></Suspense>
+        <ClientOnly><Suspense fallback={null}><MoneyMyths /></Suspense></ClientOnly>
       </section>
 
       <section className="calculator-section" aria-label="Scam defence quiz">
-        <Suspense fallback={null}><ScamShield /></Suspense>
+        <ClientOnly><Suspense fallback={null}><ScamShield /></Suspense></ClientOnly>
       </section>
 
       <Suspense fallback={null}><TrustStrip /></Suspense>

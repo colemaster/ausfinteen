@@ -18,7 +18,7 @@ import {
   FileCheck,
   RotateCcw,
 } from 'lucide-react';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 interface AgeBlueprintSectionProps {
   age: number;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { NAV_MODULES } from '@/data/nav-modules';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 interface JourneyMonth {

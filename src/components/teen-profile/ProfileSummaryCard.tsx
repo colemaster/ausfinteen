@@ -15,9 +15,8 @@ import {
 } from 'lucide-react';
 import { useTeenProfile } from '@/context/TeenProfileContext';
 import { Link } from '@/lib/router';
-import { sound } from '@/lib/sound-synthesizer';
-import { shareNative } from '@/lib/share-state';
-import confetti from 'canvas-confetti';
+import { soundLazy as sound } from '@/lib/sound-lazy';
+import { fireConfetti } from '@/lib/confetti';
 
 interface ProfileSummaryCardProps {
   className?: string;
@@ -57,7 +56,7 @@ Generated via AusFinTools.`;
 
     navigator.clipboard.writeText(summaryText);
     try {
-      confetti({
+      fireConfetti({
         particleCount: 35,
         spread: 55,
         origin: { y: 0.4 },
@@ -70,6 +69,7 @@ Generated via AusFinTools.`;
 
   const handleShare = async () => {
     sound.playClick();
+    const { shareNative } = await import('@/lib/share-state');
     await shareNative({
       title: `${profile.name}'s Real-World Finance Profile`,
       text: `Check out my Australian teen financial independence profile on AusFinTools!`,

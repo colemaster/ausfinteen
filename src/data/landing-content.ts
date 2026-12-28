@@ -4,7 +4,9 @@
  * Based on 19 December 2026 ATO / Fair Work / RBA / QTAC / TAFE QLD / OIR QLD reference data.
  */
 
-import { AGE_PRESETS, JUNIOR_AWARD_RATES, TEEN_SAVINGS_ACCOUNTS } from '@/data/teen-finance-data';
+import { AGE_PROFILE_DEFAULTS } from '@/data/teen-age-defaults';
+import { JUNIOR_AWARD_RATES } from '@/data/teen/awards';
+import { TEEN_SAVINGS_ACCOUNTS } from '@/data/teen/hisa';
 import {
   QTAC_FEES_2027,
   QLD_ATAR_CUTOFFS_2026,
@@ -139,7 +141,7 @@ export const JOURNEY_STEPS: JourneyStep[] = [
     milestone: 'First job, TFN and first paycheck',
     emoji: '🐣',
     bullets: [
-      `Earn $${AGE_PRESETS[15].hourlyRate.toFixed(2)}/hr as ${AGE_PRESETS[15].jobTitle} on the ${AGE_PRESETS[15].hoursPerWeek} hrs/week preset`,
+      `Earn $${AGE_PROFILE_DEFAULTS[15].hourlyRate.toFixed(2)}/hr as ${AGE_PROFILE_DEFAULTS[15].jobTitle} on the ${AGE_PROFILE_DEFAULTS[15].hoursPerWeek} hrs/week preset`,
       `Covered by ${JUNIOR_AWARD_RATES.fast_food.name} at ${(JUNIOR_AWARD_RATES.fast_food.rates[0].pct * 100).toFixed(0)}% of the $${JUNIOR_AWARD_RATES.fast_food.adultBaseRate.toFixed(2)} adult base`,
     ],
     route: `${moduleRoute('careers-employment')}?tab=calc&preset=15`,
@@ -149,7 +151,7 @@ export const JOURNEY_STEPS: JourneyStep[] = [
     milestone: 'Paycheck routine and Mojo buffer',
     emoji: '💵',
     bullets: [
-      `Preset: ${AGE_PRESETS[16].jobTitle} at $${AGE_PRESETS[16].hourlyRate.toFixed(2)}/hr saving for “${AGE_PRESETS[16].savingsGoalName}”`,
+      `Preset: ${AGE_PROFILE_DEFAULTS[16].jobTitle} at $${AGE_PROFILE_DEFAULTS[16].hourlyRate.toFixed(2)}/hr saving for “${AGE_PROFILE_DEFAULTS[16].savingsGoalName}”`,
       `Check ${JUNIOR_AWARD_RATES.retail.code} junior percentages against the $${NMW_HOURLY}/hr national minimum and $${ADULT_L1_BASE} retail adult base`,
     ],
     route: `${moduleRoute('teen-budgeting')}?preset=16`,
@@ -159,7 +161,7 @@ export const JOURNEY_STEPS: JourneyStep[] = [
     milestone: 'Wheels, work hours and independence',
     emoji: '🚗',
     bullets: [
-      `Preset: ${AGE_PRESETS[17].jobTitle} at $${AGE_PRESETS[17].hourlyRate.toFixed(2)}/hr over ${AGE_PRESETS[17].hoursPerWeek} hrs/week towards “${AGE_PRESETS[17].savingsGoalName}”`,
+      `Preset: ${AGE_PROFILE_DEFAULTS[17].jobTitle} at $${AGE_PROFILE_DEFAULTS[17].hourlyRate.toFixed(2)}/hr over ${AGE_PROFILE_DEFAULTS[17].hoursPerWeek} hrs/week towards “${AGE_PROFILE_DEFAULTS[17].savingsGoalName}”`,
       `Park rego and insurance savings at up to ${TOP_HISA_RATE.toFixed(2)}% p.a. with ${TOP_HISA_BANK}`,
     ],
     route: `${moduleRoute('car-driving')}?tab=buying&preset=17`,
@@ -169,7 +171,7 @@ export const JOURNEY_STEPS: JourneyStep[] = [
     milestone: 'Super on every hour plus uni or TAFE choice',
     emoji: '🎓',
     bullets: [
-      `Preset: ${AGE_PRESETS[18].jobTitle} at $${AGE_PRESETS[18].hourlyRate.toFixed(2)}/hr — ${SG_PCT} super now applies to every hour worked`,
+      `Preset: ${AGE_PROFILE_DEFAULTS[18].jobTitle} at $${AGE_PROFILE_DEFAULTS[18].hourlyRate.toFixed(2)}/hr — ${SG_PCT} super now applies to every hour worked`,
       `QTAC Year 12 applications from $${QTAC_FEES_2027.year12Early} with major offers ${QTAC_FEES_2027.majorOfferRound1} and ${QTAC_FEES_2027.majorOfferRound2}`,
     ],
     route: `${moduleRoute('brisbane-qld')}?tab=unis&preset=18`,
@@ -234,7 +236,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     question: 'What can a 15-year-old legally be paid?',
-    answer: `Our 15-year-old preset earns $${AGE_PRESETS[15].hourlyRate.toFixed(2)}/hr for around ${AGE_PRESETS[15].hoursPerWeek} hours a week under ${JUNIOR_AWARD_RATES.fast_food.code}, which is a junior percentage of the $${ADULT_L1_BASE} adult base. Always confirm your award on the Fair Work calculator.`,
+    answer: `Our 15-year-old preset earns $${AGE_PROFILE_DEFAULTS[15].hourlyRate.toFixed(2)}/hr for around ${AGE_PROFILE_DEFAULTS[15].hoursPerWeek} hours a week under ${JUNIOR_AWARD_RATES.fast_food.code}, which is a junior percentage of the $${ADULT_L1_BASE} adult base. Always confirm your award on the Fair Work calculator.`,
   },
   {
     question: 'Where do Brisbane students live affordably?',

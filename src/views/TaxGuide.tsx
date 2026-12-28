@@ -1,7 +1,6 @@
-import { taxGuideModule as moduleData } from '@/data/modules/tax-guide';
-import { TopicGuideAccordion } from '@/components/shared/TopicGuideAccordion';
+import { lazy, Suspense } from 'react';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 import { TeenTaxCalculator } from '@/calculators/teen-tax/TeenTaxCalculator';
-import { FirstTaxReturnGuide } from '@/components/teen/FirstTaxReturnGuide';
 import { ModulePrevNext } from '@/components/shared/ModulePrevNext';
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
 import { DollarSign, ShieldCheck, FileCheck, HeartPulse } from 'lucide-react';
@@ -9,6 +8,24 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { usePageTitle } from '@/hooks/usePageTitle';
+
+const FirstTaxReturnGuide = lazy(() =>
+  import('@/components/teen/FirstTaxReturnGuide').then((m) => ({ default: m.FirstTaxReturnGuide })),
+);
+const TaxGuideTopics = lazy(() =>
+  Promise.all([
+    import('@/data/modules/tax-guide'),
+    import('@/components/shared/TopicGuideAccordion'),
+  ]).then(([dataMod, accMod]) => ({
+    default: () => (
+      <accMod.TopicGuideAccordion
+        topics={dataMod.taxGuideModule.topics}
+        title="What Will I Learn in Tax & Tax Returns?"
+      />
+    ),
+  })),
+);
+const FALLBACK = <div className="h-40 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
 
 export function TaxGuide() {
   usePageTitle('Tax & Tax Returns · $18.2k Tax-Free');
@@ -20,16 +37,16 @@ export function TaxGuide() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <div className="flex items-center gap-3 mb-1">
-              <span className="text-4xl" aria-hidden="true">{moduleData.emoji}</span>
+              <span className="text-4xl" aria-hidden="true">💰</span>
               <Badge variant="success" className="text-xs font-bold uppercase tracking-wider">
                 Module 4 • Tax & Tax Returns
               </Badge>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-              {moduleData.title}
+              Tax & Tax Returns
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              {moduleData.description}
+              Understand the $18,200 Tax-Free Threshold ($22,866 effective with LITO), 2026-27 Stage 3 rates (15% lowest tier), PAYG refunds, Division 6AA minor rules, and lodging your first return via myTax.
             </p>
           </div>
           <div className="md:col-span-4 hidden md:flex justify-center">
@@ -52,7 +69,9 @@ export function TaxGuide() {
       <TeenTaxCalculator />
 
       {/* 15yo First Tax Return Walkthrough */}
-      <FirstTaxReturnGuide />
+      <ClientOnly><Suspense fallback={FALLBACK}>
+        <FirstTaxReturnGuide />
+      </Suspense></ClientOnly>
 
       {/* Highlights Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -99,7 +118,9 @@ export function TaxGuide() {
 
       {/* Accordion Topics */}
       <div className="calculator-section">
-        <TopicGuideAccordion topics={moduleData.topics} title="What Will I Learn in Tax & Tax Returns?" />
+        <ClientOnly><Suspense fallback={FALLBACK}>
+        <TaxGuideTopics />
+      </Suspense></ClientOnly>
       </div>
 
       <ModulePrevNext currentId="tax-guide" />

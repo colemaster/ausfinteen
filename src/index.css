@@ -1,4 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss" source("./");
+@source not "./data";
+@source not "./**/*.test.*";
+@source not "./calculators/*/engine.ts";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
@@ -29,7 +32,6 @@
   table,
   [data-numeric],
   .font-mono,
-  .stat-value,
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -335,16 +337,6 @@
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* 2027: named view transitions for hero elements */
-.vt-hero {
-  view-transition-name: hero;
-}
-::view-transition-old(hero),
-::view-transition-new(hero) {
-  animation-duration: 0.4s;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
 /* 2027: entry animation for first mount via @starting-style */
 @starting-style {
   .calc-stagger > * {
@@ -353,21 +345,6 @@
   }
 }
 
-/* Scroll-driven reveal.
-
-   Guarded by @supports on purpose. `animation-timeline` is still not shipped in
-   Firefox, and an unguarded `animation-timeline: view()` there falls back to the
-   document timeline, which turns an intentional scroll reveal into a page-load
-   animation (and, combined with `content-visibility: auto` sections, can leave
-   content stuck part-faded). The hidden state lives inside the keyframes so an
-   unsupported browser simply renders the final state. */
-@supports (animation-timeline: view()) {
-  .calc-section-reveal {
-    animation: reveal-up linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 60%;
-  }
-}
 @keyframes reveal-up {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
@@ -388,41 +365,11 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 500px;
 }
-.calculator-section-contained {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 700px;
-  contain: layout style paint;
-}
 
 /* 2027: container queries for truly responsive components */
 .card-container {
   container-type: inline-size;
   container-name: card;
-}
-@container card (min-width: 400px) {
-  .card-responsive {
-    flex-direction: row;
-    gap: 1.5rem;
-  }
-}
-@container card (max-width: 399px) {
-  .card-responsive {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-}
-
-/* 2027: anchor positioning for tooltips (progressive enhancement) */
-@supports (anchor-name: --tooltip) {
-  .anchor-trigger {
-    anchor-name: --tooltip;
-  }
-  .anchor-tooltip {
-    position: fixed;
-    position-anchor: --tooltip;
-    inset-area: top;
-    margin-bottom: 8px;
-  }
 }
 
 /* --- Motion system -------------------------------------------------------
@@ -465,14 +412,11 @@
     --motion-slower: 0.01ms;
     scroll-behavior: auto !important;
   }
-  :root:not([data-motion='full']) .calc-section-reveal,
   :root:not([data-motion='full']) .stagger-children > * {
     animation: none !important;
   }
   :root:not([data-motion='full']) ::view-transition-old(root),
-  :root:not([data-motion='full']) ::view-transition-new(root),
-  :root:not([data-motion='full']) ::view-transition-old(hero),
-  :root:not([data-motion='full']) ::view-transition-new(hero) {
+  :root:not([data-motion='full']) ::view-transition-new(root) {
     animation: none !important;
   }
   :root:not([data-motion='full']) .aura-orb-1,
@@ -498,7 +442,6 @@
   --motion-slow: 0.01ms;
   --motion-slower: 0.01ms;
 }
-:root[data-motion='reduce'] .calc-section-reveal,
 :root[data-motion='reduce'] .stagger-children > *,
 :root[data-motion='reduce'] .aura-orb-1,
 :root[data-motion='reduce'] .aura-orb-2,
@@ -748,32 +691,12 @@
   box-shadow: 0 0 16px -1px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.35);
 }
 
-.border-luminescent-hover {
-  transition: border-color var(--motion-base) var(--ease-out),
-              box-shadow var(--motion-base) var(--ease-out);
-}
-.border-luminescent-hover:hover {
-  border-color: color-mix(in oklab, var(--border) 45%, var(--primary) 55%);
-  box-shadow: 0 0 16px -1px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.35);
-}
-
 .tactile-press {
   transition: transform var(--motion-instant) var(--ease-out),
               box-shadow var(--motion-fast) var(--ease-out);
 }
 .tactile-press:active {
   transform: scale(0.96) translateY(1px);
-}
-
-.focus-luminescent {
-  outline: none;
-  transition: border-color var(--motion-fast) var(--ease-out),
-              box-shadow var(--motion-fast) var(--ease-out);
-}
-.focus-luminescent:focus-visible {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.25),
-              0 0 16px -2px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.3);
 }
 
 @utility shadow-soft {
@@ -818,15 +741,6 @@
   syntax: '<percentage>';
   inherits: false;
   initial-value: 0%;
-}
-
-.progress-ring {
-  --ring-pct: 0%;
-  background: conic-gradient(var(--ring-color, var(--primary)) var(--ring-pct), var(--muted) 0);
-  transition: --ring-pct var(--motion-slow) var(--ease-out);
-  /* Promote to its own layer so the gradient re-rasterises without repainting
-     the whole card. */
-  will-change: --ring-pct;
 }
 
 /* --- Text wrapping -------------------------------------------------------
@@ -1490,18 +1404,6 @@ dialog[open] {
 }
 :root[data-motion='reduce'] .ink-blot { animation: none !important; }
 
-/* --- Graphics: dot grid variants ------------------------------------------- */
-.dot-grid-fine {
-  background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--foreground) 12%, transparent), transparent 0);
-  background-size: 18px 18px;
-  opacity: 0.06;
-}
-.dot-grid-coarse {
-  background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--foreground) 18%, transparent), transparent 0);
-  background-size: 34px 34px;
-  opacity: 0.05;
-}
-
 /* --- Graphics: mesh glow orbs --------------------------------------------- */
 @keyframes mesh-glow-a {
   0%, 100% { transform: translate3d(-6%, -4%, 0) scale(1); opacity: 0.35; }
@@ -1624,31 +1526,6 @@ dialog[open] {
 }
 :root[data-motion='reduce'] .stagger-fade > * { animation: none !important; opacity: 1 !important; transform: none !important; }
 
-/* --- Animations: scan line (subtle texture on dark panels) ------------------ */
-@keyframes scan-line {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100%); }
-}
-.scan-line {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    transparent 50%,
-    color-mix(in oklab, var(--foreground) 4%, transparent) 51%,
-    transparent 100%
-  );
-  background-size: 100% 4px;
-  opacity: 0.35;
-  pointer-events: none;
-  z-index: 2;
-  animation: scan-line 10s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion='full']) .scan-line { animation: none !important; opacity: 0 !important; }
-}
-:root[data-motion='reduce'] .scan-line { animation: none !important; opacity: 0 !important; }
-
 /* --- Graphics: drifting light sheet -----------------------------------------
    A huge, heavily blurred diagonal band of accent light that sweeps the page
    aurora at a glacial pace. Reads as "studio light" rather than an orb. */
@@ -1719,26 +1596,6 @@ dialog[open] {
   :root:not([data-motion='full']) .sparkle-dot { animation: none !important; }
 }
 :root[data-motion='reduce'] .sparkle-dot { animation: none !important; }
-
-/* --- Utility: decorative frame (rounded corner with inner glow) ------------ */
-.decorative-frame {
-  position: relative;
-  overflow: hidden;
-  border-radius: 2rem;
-}
-.decorative-frame::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  z-index: 0;
-  border-radius: 2rem;
-  padding: 1px;
-  background: linear-gradient(135deg, color-mix(in oklab, var(--primary) 55%, transparent), color-mix(in oklab, var(--accent-pop) 35%, transparent));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: destination-out;
-  mask-composite: exclude;
-  pointer-events: none;
-}
 
 /* ============================================================================
    v7.6.0 — "PLAYFUL DEPTH" UPLIFT
@@ -1832,6 +1689,110 @@ dialog[open] {
         var(--card) 55%,
         color-mix(in oklab, var(--card) 82%, black) 100%);
     border-color: color-mix(in oklab, var(--border) 72%, var(--primary) 28%);
+  }
+
+  /* Compact Navbar component classes (v7.16.0 — removes ~20 KB repeated HTML utility strings per page) */
+  .nav-active-pill {
+    color: var(--primary);
+    font-weight: 700;
+    background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 16px -8px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.55), 0 0 0 1px color-mix(in oklab, var(--primary) 25%, transparent);
+  }
+  .nav-active-pill::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0.75rem;
+    bottom: 0.25rem;
+    height: 2.5px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--primary), #a78bfa, #34d399);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+  }
+  .nav-inactive-pill {
+    color: var(--muted-foreground);
+  }
+  .nav-inactive-pill:hover {
+    color: var(--foreground);
+    background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+    transform: translateY(-0.125rem);
+  }
+  .nav-dropdown-inactive {
+    color: var(--foreground);
+  }
+  .nav-dropdown-inactive:hover {
+    background-color: var(--muted);
+    transform: translateX(0.125rem);
+  }
+  .nav-emoji-calc,
+  .nav-emoji-mod {
+    display: grid;
+    height: 1.75rem;
+    width: 1.75rem;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--border) 60%, transparent);
+    transition: transform 200ms var(--ease-soft);
+  }
+  .nav-emoji-calc {
+    background: linear-gradient(to bottom right, color-mix(in oklab, var(--primary) 15%, transparent), rgb(139 92 246 / 0.15));
+  }
+  .nav-emoji-mod {
+    background: linear-gradient(to bottom right, rgb(139 92 246 / 0.15), color-mix(in oklab, var(--primary) 10%, transparent));
+  }
+  .group:hover .nav-emoji-calc {
+    transform: scale(1.1) rotate(-3deg);
+  }
+  .group:hover .nav-emoji-mod {
+    transform: scale(1.1) rotate(3deg);
+  }
+  .nav-icon-btn {
+    border-radius: 0.75rem;
+    border: 1px solid transparent;
+    padding: 0.375rem;
+    color: var(--muted-foreground);
+    transition: all 150ms var(--ease-soft);
+  }
+  @media (min-width: 640px) {
+    .nav-icon-btn {
+      padding: 0.5rem;
+    }
+  }
+  .nav-icon-btn:hover {
+    border-color: var(--border);
+    background-color: color-mix(in oklab, var(--card) 80%, transparent);
+    color: var(--foreground);
+    box-shadow: 0 4px 12px -6px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.45);
+  }
+  .nav-mobile-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    border-radius: 0.75rem;
+    border: 1px solid transparent;
+    padding: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--foreground);
+    transition: all 200ms var(--ease-soft);
+  }
+  .nav-mobile-item:hover {
+    border-color: color-mix(in oklab, var(--border) 70%, transparent);
+    background-color: var(--muted);
+    color: var(--primary);
+    transform: translateX(0.25rem);
+  }
+  .footer-link {
+    display: block;
+    width: fit-content;
+    color: var(--muted-foreground);
+    transition: color 150ms var(--ease-soft), transform 150ms var(--ease-soft);
+  }
+  .footer-link:hover {
+    color: var(--primary);
+    transform: translateX(0.125rem);
   }
 }
 
@@ -2031,21 +1992,6 @@ dialog[open] {
   animation: gradient-pan 7s linear infinite;
 }
 
-@keyframes spin-slow {
-  to { transform: rotate(360deg); }
-}
-.animate-spin-slow {
-  animation: spin-slow 18s linear infinite;
-}
-
-@keyframes glow-breathe {
-  0%, 100% { opacity: 0.45; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.08); }
-}
-.animate-glow-breathe {
-  animation: glow-breathe 5.5s ease-in-out infinite;
-}
-
 /* Page-level ambient wash: sits behind the whole shell, never intercepts input. */
 .page-ambient {
   position: fixed;
@@ -2087,9 +2033,7 @@ dialog[open] {
   :root:not([data-motion='full']) .animate-float-art-alt,
   :root:not([data-motion='full']) .animate-twinkle,
   :root:not([data-motion='full']) .animate-twinkle-delayed,
-  :root:not([data-motion='full']) .animate-gradient-pan,
-  :root:not([data-motion='full']) .animate-spin-slow,
-  :root:not([data-motion='full']) .animate-glow-breathe {
+  :root:not([data-motion='full']) .animate-gradient-pan {
     animation: none !important;
   }
   :root:not([data-motion='full']) .animate-float-art,
@@ -2107,9 +2051,7 @@ dialog[open] {
 :root[data-motion='reduce'] .animate-float-art-alt,
 :root[data-motion='reduce'] .animate-twinkle,
 :root[data-motion='reduce'] .animate-twinkle-delayed,
-:root[data-motion='reduce'] .animate-gradient-pan,
-:root[data-motion='reduce'] .animate-spin-slow,
-:root[data-motion='reduce'] .animate-glow-breathe {
+:root[data-motion='reduce'] .animate-gradient-pan {
   animation: none !important;
 }
 :root[data-motion='reduce'] .animate-float-art,
@@ -2157,7 +2099,6 @@ dialog[open] {
     display: none !important;
   }
 
-  .card-responsive,
   .rounded-3xl,
   .rounded-2xl {
     box-shadow: none !important;

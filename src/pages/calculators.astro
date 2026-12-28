@@ -2,7 +2,287 @@
 import Layout from "@/layouts/Layout.astro";
 import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
 import FinancialDisclaimer from "@/components/astro/FinancialDisclaimer.astro";
-import { CalculatorsHub } from "@/views/CalculatorsHub";
+import Icon from "@/components/astro/Icon.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const withBase = (p: string) => `${base}${p}`;
+
+interface CalcCard {
+  id: string;
+  title: string;
+  category: "tax_super" | "property" | "investing" | "debt_budget" | "stress";
+  badge: string;
+  badgeColor: string;
+  description: string;
+  route: string;
+  icon: string;
+  stats: string;
+}
+
+const CALCULATORS_LIST: CalcCard[] = [
+  {
+    id: "hecs-payoff",
+    title: "HECS-HELP Payoff vs Investing Simulator",
+    category: "tax_super",
+    badge: "2026-27 Marginal System",
+    badgeColor: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30",
+    description: "Model $69.5k ($69,528) marginal repayment threshold, min(CPI, WPI) indexation cap, offset & ASX ETF wealth comparison, and APRA borrowing hit.",
+    route: "/hecs-payoff",
+    icon: "graduation-cap",
+    stats: "Marginal $69.5k cap • min(CPI, WPI)",
+  },
+  {
+    id: "super-drawdown",
+    title: "Super Drawdown & Age Pension Optimizer",
+    category: "tax_super",
+    badge: "Schedule 7 SISR",
+    badgeColor: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
+    description: "Calculate 0% ECPI tax-free pension drawdowns, deeming rates (1.75%/3.75%), and Centrelink Age Pension dual means test.",
+    route: "/super-drawdown",
+    icon: "coins",
+    stats: "4%-14% drawdowns • Dual means test",
+  },
+  {
+    id: "ev-novated-lease",
+    title: "EV Novated Lease vs Cash vs Car Loan",
+    category: "tax_super",
+    badge: "100% FBT Exempt",
+    badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    description: "Treasury Electric Car Discount (FBTAA s 8A), $6,334 max GST credit, ATO PCG 2024/2 home charging (5.47c/km), and 5-year TCO.",
+    route: "/ev-novated-lease",
+    icon: "zap",
+    stats: "Under $91,661 LCT • 100% pre-tax",
+  },
+  {
+    id: "cgt-engine",
+    title: "Capital Gains Tax & 6-Year Rule Engine",
+    category: "property",
+    badge: "ITAA 1997 Div 115",
+    badgeColor: "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30",
+    description: "Calculate 50% CGT discount, s 102-5 loss ordering, s 118-145 6-year main residence absence rule, and Div 43 clawback.",
+    route: "/cgt-engine",
+    icon: "file-text",
+    stats: "50% discount • 6-year absence rule",
+  },
+  {
+    id: "financial-stress-test",
+    title: "Emergency Runway & Stress Tester",
+    category: "stress",
+    badge: "APRA +300 bps Shock",
+    badgeColor: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30",
+    description: "Simulate JobSeeker LAWP 13-week waiting period, APRA +300 bps rate shock, and HISA vs Offset pre-tax yield arbitrage.",
+    route: "/financial-stress-test",
+    icon: "shield-alert",
+    stats: "100-pt Health Score • Yield arbitrage",
+  },
+  {
+    id: "teen-tax",
+    title: "Tax Guide & $18,200 Threshold",
+    category: "tax_super",
+    badge: "Stage 3 Rates",
+    badgeColor: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30",
+    description: "Calculate net take-home pay, PAYG withholding, Medicare levy shade-in thresholds ($28,011), and LITO offsets.",
+    route: "/tax-guide",
+    icon: "building",
+    stats: "$18.2k tax-free • $28.0k Medicare",
+  },
+  {
+    id: "investing-shares",
+    title: "Compound Growth & ASX ETF Centre",
+    category: "investing",
+    badge: "ASX Top 10 ETFs",
+    badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    description: "Explore VAS, VGS, IVV, A200, MER fee drag over 30 years, and dividend reinvestment plan (DRP) compounding.",
+    route: "/investing-shares",
+    icon: "trending-up",
+    stats: "0.04% - 0.07% MER • DRP compounding",
+  },
+  {
+    id: "fire",
+    title: "FIRE Calculator Suite & Super Bridge Simulator",
+    category: "investing",
+    badge: "Lean / Standard / Barista",
+    badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    description: "Calculate your FIRE number (25x expenses), Barista & Coast FIRE targets, and super bridge drawdown bridging between age 40 and 60.",
+    route: "/fire",
+    icon: "trending-up",
+    stats: "25x FIRE rule • Super bridge modeling",
+  },
+  {
+    id: "car-driving",
+    title: "First Car TCO & EV vs Petrol Calculator",
+    category: "debt_budget",
+    badge: "All 8 States Duty",
+    badgeColor: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
+    description: "Calculate 2-year total cost of ownership including QLD PrepL licence fees, comprehensive insurance, rego, and fuel cycles.",
+    route: "/car-driving",
+    icon: "credit-card",
+    stats: "Rego + CTP + Insurance • Petrol cycles",
+  },
+  {
+    id: "teen-budgeting",
+    title: "Barefoot 3-Bucket & 50/30/20 Budgeting",
+    category: "debt_budget",
+    badge: "Barefoot System",
+    badgeColor: "bg-primary/10 text-primary border-primary/30",
+    description: "Automate your paycheck into Blow (60%), Mojo (20% safety net), and Grow (20% wealth goal) sub-accounts.",
+    route: "/teen-budgeting",
+    icon: "piggy-bank",
+    stats: "50/30/20 • Mojo emergency buffer",
+  },
+  {
+    id: "careers-employment",
+    title: "First Job Payslip & Penalty Rate Simulator",
+    category: "tax_super",
+    badge: "Fair Work 2026",
+    badgeColor: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30",
+    description: "Calculate junior award wages, 25% casual loading, 3-hour minimum shifts, Saturday/Sunday penalties, and meal allowances.",
+    route: "/careers-employment",
+    icon: "coins",
+    stats: "40% junior rate • 3hr min shifts",
+  },
+  {
+    id: "interest-products",
+    title: "5.5%+ Youth HISA & Bonus Interest Finder",
+    category: "investing",
+    badge: "APRA $250k Protected",
+    badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    description: "Compare top Australian high-interest youth savings accounts (5.5%–6.25% p.a.) and verify monthly deposit bonus conditions.",
+    route: "/interest-products",
+    icon: "trending-up",
+    stats: "5.5%-6.25% p.a. • $250k FCS guarantee",
+  },
+  {
+    id: "spending-saving",
+    title: "Student Discount & Subscription Optimizer",
+    category: "debt_budget",
+    badge: "50c Fares & Tech Deals",
+    badgeColor: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/30",
+    description: "Calculate your annual savings from 50c public transport fares, SIM-only MVNO plans ($15–$25/mo), and Apple/Spotify student discounts.",
+    route: "/spending-saving",
+    icon: "sparkles",
+    stats: "$1,800+/yr average teen savings",
+  },
+  {
+    id: "direct-vs-dr",
+    title: "Direct Investing vs Debt Recycling Simulator",
+    category: "investing",
+    badge: "Tax Arbitrage",
+    badgeColor: "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30",
+    description: "Compare investing surplus cash directly into ETFs vs cycling equity through your home loan to generate tax-deductible investment interest.",
+    route: "/direct-vs-debt-recycling",
+    icon: "trending-up",
+    stats: "Post-CGT net wealth • 30-yr projection",
+  },
+  {
+    id: "offset-vs-dr",
+    title: "Mortgage Offset vs Debt Recycling Engine",
+    category: "property",
+    badge: "Offset vs DR",
+    badgeColor: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30",
+    description: "Model 30-year net wealth, interest saved, franking credits, and tax deductions between parking cash in offset vs debt recycling into ASX ETFs.",
+    route: "/offset-vs-debt-recycling",
+    icon: "house",
+    stats: "Franking + negative gearing • Post-CGT",
+  },
+  {
+    id: "house-affordability",
+    title: "House Affordability & Stamp Duty Calculator",
+    category: "property",
+    badge: "All 8 States & FHB",
+    badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    description: "Calculate stamp duty, First Home Buyer concessions, LMI tiers, APRA +3% serviceability stress test, and 30-year P&I vs IO repayments.",
+    route: "/house-affordability",
+    icon: "house",
+    stats: "8 State stamp duty • APRA +3% buffer",
+  },
+  {
+    id: "property-research",
+    title: "120-Point Investment Property Checklist",
+    category: "property",
+    badge: "3-Layer Scoring",
+    badgeColor: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
+    description: "Score suburbs, intra-suburb location, and physical property attributes across 24 criteria with flood/bushfire deal-breaker checks and gross/net yield.",
+    route: "/property-research",
+    icon: "building",
+    stats: "120-pt matrix • Suburb yield calculator",
+  },
+  {
+    id: "investment-compare",
+    title: "Multi-Scenario Investment & Fee Drag Comparator",
+    category: "investing",
+    badge: "Up to 4 Portfolios",
+    badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    description: "Compare up to 4 investment scenarios side-by-side with inflation-adjusted real purchasing power and management fee (MER) drag analysis.",
+    route: "/investment-compare",
+    icon: "trending-up",
+    stats: "Real vs Nominal • MER fee drag",
+  },
+  {
+    id: "savings-rate",
+    title: "Savings Rate & Time-to-FIRE Optimizer",
+    category: "debt_budget",
+    badge: "4% Rule Curve",
+    badgeColor: "bg-primary/10 text-primary border-primary/30",
+    description: "Discover how increasing your savings rate by +5% or +10% slashes years off your financial independence timeline.",
+    route: "/savings-rate",
+    icon: "piggy-bank",
+    stats: "Savings rate curve • Years saved",
+  },
+  {
+    id: "tax-savings",
+    title: "Australian Tax Savings & Deductions Suite",
+    category: "tax_super",
+    badge: "Super / DR / Neg Gearing",
+    badgeColor: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30",
+    description: "Model concessional super salary sacrifice ($32,500 cap & Div 293), debt recycling tax deductions, negative gearing, and Stage 3 tax brackets.",
+    route: "/tax-savings",
+    icon: "coins",
+    stats: "$32.5k super cap • Div 293 & HELP",
+  },
+  {
+    id: "dealing-with-debt",
+    title: "BNPL Debt Trap & Credit Score Visualizer",
+    category: "debt_budget",
+    badge: "2026 BNPL Reforms",
+    badgeColor: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30",
+    description: "Calculate the true effective APR of Buy Now Pay Later late fees compared to compounding ETFs and see APRA mortgage capacity reductions.",
+    route: "/dealing-with-debt",
+    icon: "credit-card",
+    stats: "Effective APR • Credit score impact",
+  },
+  {
+    id: "super-retirement",
+    title: "Teen & Young Worker Super Compounding Simulator",
+    category: "tax_super",
+    badge: "12% SG + FHSS",
+    badgeColor: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
+    description: "Simulate 12% Super Guarantee compounding from your first job to age 60, Government Co-Contribution, and First Home Super Saver ($50k cap).",
+    route: "/super-retirement",
+    icon: "coins",
+    stats: "12% SG • $50k FHSS home deposit",
+  },
+  {
+    id: "brisbane-qld",
+    title: "Brisbane Living Budget & University HECS Explorer",
+    category: "debt_budget",
+    badge: "SEQ 50c Transit",
+    badgeColor: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30",
+    description: "Plan weekly sharehouse rent, 50c Translink commutes, SSAF fees, and compare UQ, QUT, Griffith, UniSC, UniSQ, ACU & Fee-Free TAFE.",
+    route: "/brisbane-qld",
+    icon: "map-pin",
+    stats: "50c Translink • 7 SEQ Universities",
+  },
+];
+
+const CATEGORIES = [
+  { id: "all", label: "All Tools" },
+  { id: "tax_super", label: "Tax & Super" },
+  { id: "property", label: "Property & CGT" },
+  { id: "investing", label: "Investing" },
+  { id: "debt_budget", label: "Budget, Cars & Debt" },
+  { id: "stress", label: "Runway & Health" },
+];
 ---
 
 <Layout
@@ -11,6 +291,180 @@ import { CalculatorsHub } from "@/views/CalculatorsHub";
   keywords="Australian financial calculators, HECS calculator, super drawdown calculator, EV novated lease calculator, capital gains tax calculator, mortgage offset calculator, financial stress test"
 >
   <Breadcrumbs items={[{ label: "Calculators Hub" }]} />
-  <CalculatorsHub client:idle />
+  <div class="space-y-8 pb-16 max-w-6xl mx-auto" data-calc-hub>
+    <div class="p-8 rounded-3xl bg-gradient-to-br from-primary/10 via-violet-500/5 to-card border border-border shadow-sm space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+        <Icon name="sparkles" class="w-4 h-4" />
+        Australian Personal Finance Engine Suite (2024–2027)
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+        Financial Modeling & Calculator Suite
+      </h1>
+      <p class="text-sm sm:text-base text-muted-foreground max-w-3xl leading-relaxed">
+        High-precision, statutory-compliant calculators for Australian taxes, superannuation, HECS debt, EV novated leasing, property stamp duty, capital gains, and emergency stress testing.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center gap-3 pt-2">
+        <div class="relative flex-1 w-full">
+          <Icon name="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+          <input
+            type="text"
+            data-hub-search
+            placeholder="Search calculators (e.g. HECS, FBT, CGT, Age Pension, Offset)..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0" role="group" aria-label="Filter calculators by category">
+          {CATEGORIES.map((tab) => (
+            <button
+              type="button"
+              data-hub-cat={tab.id}
+              data-sound="click"
+              aria-pressed={tab.id === "all" ? "true" : "false"}
+              class={`px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                tab.id === "all"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div data-hub-empty hidden class="p-10 rounded-3xl bg-card border border-border text-center space-y-3">
+      <p class="text-sm font-bold text-foreground">No calculators match your search</p>
+      <p class="text-xs text-muted-foreground">Try a different keyword or reset the category filters.</p>
+      <button
+        type="button"
+        data-hub-reset
+        class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all cursor-pointer"
+      >
+        Reset filters
+      </button>
+    </div>
+
+    <div data-hub-grid class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {CALCULATORS_LIST.map((card) => (
+        <a
+          href={withBase(card.route)}
+          data-astro-prefetch="hover"
+          data-sound="click"
+          data-card-cat={card.category}
+          data-card-text={`${card.title} ${card.description} ${card.badge}`.toLowerCase()}
+          class="group p-6 rounded-3xl bg-card border border-border hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 hover:-translate-y-1 relative overflow-hidden"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="p-3 rounded-2xl bg-primary/10 text-primary group-hover:scale-110 transition-transform">
+                <Icon name={card.icon} class="w-5 h-5" />
+              </div>
+              <span class={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${card.badgeColor}`}>
+                {card.badge}
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                {card.title}
+              </h3>
+              <p class="text-xs text-muted-foreground mt-1 leading-relaxed">
+                {card.description}
+              </p>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-border/60 flex items-center justify-between text-xs font-semibold text-muted-foreground">
+            <span class="text-[10px] font-mono text-foreground/80">{card.stats}</span>
+            <span class="flex items-center gap-1 text-primary group-hover:translate-x-1 transition-transform">
+              Launch <Icon name="arrow-right" class="w-3.5 h-3.5" />
+            </span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
   <FinancialDisclaimer sourceYear="2026-27" />
 </Layout>
+
+<script is:inline>
+  (function () {
+    const ACTIVE = ["bg-primary", "text-white", "shadow-xs"];
+    const INACTIVE = ["bg-card", "border", "border-border", "text-muted-foreground", "hover:text-foreground", "hover:bg-muted"];
+
+    function initHub() {
+      const root = document.querySelector("[data-calc-hub]");
+      if (!root || root.dataset.hubReady === "1") return;
+      root.dataset.hubReady = "1";
+
+      const search = root.querySelector("[data-hub-search]");
+      const buttons = [...root.querySelectorAll("[data-hub-cat]")];
+      const cards = [...root.querySelectorAll("[data-card-cat]")];
+      const empty = root.querySelector("[data-hub-empty]");
+      const grid = root.querySelector("[data-hub-grid]");
+      const resetBtn = root.querySelector("[data-hub-reset]");
+
+      const params = new URLSearchParams(window.location.search);
+      let cat = params.get("category") || params.get("cat") || "all";
+      let q = (params.get("q") || "").toLowerCase();
+      if (search && q) search.value = params.get("q") || "";
+
+      function syncUrl() {
+        const url = new URL(window.location.href);
+        if (cat && cat !== "all") url.searchParams.set("category", cat);
+        else {
+          url.searchParams.delete("category");
+          url.searchParams.delete("cat");
+        }
+        if (q) url.searchParams.set("q", search ? search.value : q);
+        else url.searchParams.delete("q");
+        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      }
+
+      function apply() {
+        let shown = 0;
+        for (const btn of buttons) {
+          const on = btn.dataset.hubCat === cat;
+          btn.setAttribute("aria-pressed", String(on));
+          for (const c of ACTIVE) btn.classList.toggle(c, on);
+          for (const c of INACTIVE) btn.classList.toggle(c, !on);
+        }
+        for (const card of cards) {
+          const okCat = cat === "all" || card.dataset.cardCat === cat;
+          const okQ = !q || (card.dataset.cardText || "").includes(q);
+          const show = okCat && okQ;
+          card.hidden = !show;
+          if (show) shown++;
+        }
+        if (empty) empty.hidden = shown > 0;
+        if (grid) grid.hidden = shown === 0;
+      }
+
+      for (const btn of buttons) {
+        btn.addEventListener("click", () => {
+          cat = btn.dataset.hubCat || "all";
+          syncUrl();
+          apply();
+        });
+      }
+      search?.addEventListener("input", () => {
+        q = (search.value || "").trim().toLowerCase();
+        syncUrl();
+        apply();
+      });
+      resetBtn?.addEventListener("click", () => {
+        cat = "all";
+        q = "";
+        if (search) search.value = "";
+        syncUrl();
+        apply();
+      });
+
+      apply();
+    }
+
+    initHub();
+    document.addEventListener("astro:page-load", initHub);
+  })();
+</script>

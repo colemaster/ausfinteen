@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '@/lib/confetti';
 import { useReducedMotionSafe } from '@/hooks/useReducedMotionSafe';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 export interface ConfettiButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
@@ -51,7 +51,7 @@ export function ConfettiButton({
       const originX = (rect.left + rect.width / 2) / window.innerWidth;
       const originY = (rect.top + rect.height / 2) / window.innerHeight;
 
-      confetti({
+      fireConfetti({
         particleCount,
         spread: 60,
         origin: { x: originX, y: originY },

@@ -32,9 +32,12 @@ if (fs.existsSync(androidAssetsPublicDir)) {
 fs.mkdirSync(androidAssetsPublicDir, { recursive: true });
 
 // Recursively copy dist/ -> android/app/src/main/assets/public/
-// Copies all compiled HTML, JS, CSS, fonts, SVG, JSON, WebP, AVIF, and JPG files while skipping sourcemaps (.map).
+// Copies all compiled HTML, JS, CSS, fonts, SVG, JSON, WebP, AVIF, and JPG files while skipping
+// sourcemaps (.map) and redundant .jpg/.jpeg images that have a sibling .webp (handled transparently
+// by MainActivity.java's asset loader, shrinking the APK by ~7.5 MB).
 let copiedFiles = 0;
 let copiedBytes = 0;
+let skippedJpgs = 0;
 
 function copyDir(src, dest) {
   fs.mkdirSync(dest, { recursive: true });
@@ -45,8 +48,14 @@ function copyDir(src, dest) {
     if (entry.isDirectory()) {
       copyDir(srcPath, destPath);
     } else if (entry.isFile()) {
-      // Skip sourcemaps if any
       if (entry.name.endsWith('.map')) continue;
+      if (/\.jpe?g$/i.test(entry.name)) {
+        const webpSibling = srcPath.replace(/\.jpe?g$/i, '.webp');
+        if (fs.existsSync(webpSibling)) {
+          skippedJpgs++;
+          continue;
+        }
+      }
       fs.copyFileSync(srcPath, destPath);
       copiedFiles++;
       copiedBytes += fs.statSync(destPath).size;
@@ -58,5 +67,5 @@ copyDir(distDir, androidAssetsPublicDir);
 
 const mb = (copiedBytes / (1024 * 1024)).toFixed(2);
 console.log(
-  `✓ Synced ${copiedFiles} files (${mb} MB) from dist/ to android/app/src/main/assets/public/`
+  `✓ Synced ${copiedFiles} files (${mb} MB, skipped ${skippedJpgs} duplicate JPEGs) from dist/ to android/app/src/main/assets/public/`
 );

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '@/lib/confetti';
 import {
   AlertTriangle,
   Briefcase,
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { CelebrationRing } from '@/components/ui/CelebrationRing';
 import { useReducedMotionSafe } from '@/hooks/useReducedMotionSafe';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react';
 
@@ -188,7 +188,7 @@ export function ScamShield({ className }: ScamShieldProps) {
     if (reducedMotion) return;
 
     if (fullCelebration) {
-      confetti({
+      fireConfetti({
         particleCount: 70,
         spread: 90,
         origin: { y: 0.6 },
@@ -196,7 +196,7 @@ export function ScamShield({ className }: ScamShieldProps) {
       });
       sound.playGoalCelebration?.();
     } else {
-      confetti({
+      fireConfetti({
         particleCount: 25,
         spread: 50,
         origin: { y: 0.75 },

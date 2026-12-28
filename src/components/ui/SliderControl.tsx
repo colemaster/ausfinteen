@@ -5,7 +5,7 @@ import {
   withPeriodSuffix,
   type PaymentPeriod,
 } from './PaymentPeriodToggle';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 interface SliderPreset {
   label: string;

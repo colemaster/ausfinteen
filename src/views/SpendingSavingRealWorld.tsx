@@ -1,13 +1,32 @@
-import { spendingSavingModule as moduleData } from '@/data/modules/spending-saving';
-import { TopicGuideAccordion } from '@/components/shared/TopicGuideAccordion';
+import { lazy, Suspense } from 'react';
+import { ClientOnly } from '@/components/shared/ClientOnly';
 import { ModulePrevNext } from '@/components/shared/ModulePrevNext';
 import { PrintShareFAB } from '@/components/shared/PrintShareFAB';
-import { StudentDiscountOptimizer } from '@/components/teen/StudentDiscountOptimizer';
-import { SavingsGoalsPlanner } from '@/components/teen/SavingsGoalsPlanner';
 import { Smartphone, ShieldCheck, ShoppingBag, Home, Coins, Store } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { usePageTitle } from '@/hooks/usePageTitle';
+
+const StudentDiscountOptimizer = lazy(() =>
+  import('@/components/teen/StudentDiscountOptimizer').then((m) => ({ default: m.StudentDiscountOptimizer })),
+);
+const SavingsGoalsPlanner = lazy(() =>
+  import('@/components/teen/SavingsGoalsPlanner').then((m) => ({ default: m.SavingsGoalsPlanner })),
+);
+const SpendingSavingTopics = lazy(() =>
+  Promise.all([
+    import('@/data/modules/spending-saving'),
+    import('@/components/shared/TopicGuideAccordion'),
+  ]).then(([dataMod, accMod]) => ({
+    default: () => (
+      <accMod.TopicGuideAccordion
+        topics={dataMod.spendingSavingModule.topics}
+        title="What Will I Learn in Spending, Saving & Real World?"
+      />
+    ),
+  })),
+);
+const FALLBACK = <div className="h-40 rounded-2xl bg-card/50 border border-border/50 animate-pulse" aria-hidden="true" />;
 
 export function SpendingSavingRealWorld() {
   usePageTitle('Spending, Saving & Real World Money');
@@ -17,24 +36,26 @@ export function SpendingSavingRealWorld() {
       {/* Hero Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-500/20 via-cyan-500/10 to-primary/20 p-6 sm:p-10 border border-blue-500/30">
         <div className="flex items-center gap-3 mb-3">
-          <span className="text-4xl" aria-hidden="true">{moduleData.emoji}</span>
+          <span className="text-4xl" aria-hidden="true">🛍️</span>
           <Badge variant="default" className="text-xs font-bold uppercase tracking-wider">
             Module 6 • Real World Money
           </Badge>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight mb-3">
-          {moduleData.title}
+          Spending & Saving
         </h1>
         <p className="text-base sm:text-lg text-muted-foreground max-w-2xl">
-          {moduleData.description}
+          Unlock top Australian youth savings accounts (5.5%–6.25%), APRA FCS protection, PayID & PayTo control, mobile SIM-only showdowns, grocery inflation survival, sharehouse budgets, and Centrelink Youth Allowance student income bank rules.
         </p>
       </div>
 
-      {/* Interactive Student Discount & Subscription Optimizer */}
-      <StudentDiscountOptimizer />
+      <ClientOnly><Suspense fallback={FALLBACK}>
+        <StudentDiscountOptimizer />
+      </Suspense></ClientOnly>
 
-      {/* Interactive Teen Savings Goals & Sinking Funds Planner */}
-      <SavingsGoalsPlanner />
+      <ClientOnly><Suspense fallback={FALLBACK}>
+        <SavingsGoalsPlanner />
+      </Suspense></ClientOnly>
 
       {/* Highlights Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -101,7 +122,9 @@ export function SpendingSavingRealWorld() {
 
       {/* Accordion Topics */}
       <div className="calculator-section">
-        <TopicGuideAccordion topics={moduleData.topics} title="What Will I Learn in Spending, Saving & Real World?" />
+        <ClientOnly><Suspense fallback={FALLBACK}>
+          <SpendingSavingTopics />
+        </Suspense></ClientOnly>
       </div>
 
       <ModulePrevNext currentId="spending-saving" />

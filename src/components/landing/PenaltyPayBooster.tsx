@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Coins, Sparkles } from 'lucide-react';
-import { JUNIOR_AWARD_RATES } from '@/data/teen-finance-data';
+import { JUNIOR_AWARD_RATES } from '@/data/teen/awards';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { SliderControl } from '@/components/ui/SliderControl';
 import { Link } from '@/lib/router';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 /**

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Check, Copy, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { AnimatedNumber } from './AnimatedNumber';
 import { Sparkline } from './Sparkline';
 import { ComparisonPill } from './ComparisonPill';

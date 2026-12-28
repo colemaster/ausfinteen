@@ -7,7 +7,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Toggle } from '@/components/ui/Toggle';
 import { QuickPresetBar, type ScenarioPreset } from '@/components/ui/QuickPresetBar';
 import { CalculatorActions } from '@/components/shared/CalculatorActions';
-import { OFFICIAL_WEB_LINKS } from '@/data/statutory-links';
+import { ato_under18 as __lnk_ato_under18, ato_minor_income as __lnk_ato_minor_income, ato_deductions_clothing as __lnk_ato_deductions_clothing, ato_lito as __lnk_ato_lito } from '@/data/links/tax-super';
 import { WebReferenceLink } from '@/components/shared/WebReferenceLink';
 import { Calculator, ShieldAlert, ReceiptText, CheckCircle2 } from 'lucide-react';
 import { useTeenProfile } from '@/context/TeenProfileContext';
@@ -618,10 +618,10 @@ export function TeenTaxCalculator() {
 
       {/* Reference Links */}
       <div className="flex flex-wrap gap-2 pt-2">
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_under18} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_minor_income} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_deductions_clothing} />
-        <WebReferenceLink link={OFFICIAL_WEB_LINKS.ato_lito} />
+        <WebReferenceLink link={__lnk_ato_under18} />
+        <WebReferenceLink link={__lnk_ato_minor_income} />
+        <WebReferenceLink link={__lnk_ato_deductions_clothing} />
+        <WebReferenceLink link={__lnk_ato_lito} />
       </div>
     </Card>
   );

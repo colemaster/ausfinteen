@@ -1,6 +1,6 @@
 import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 
 export interface ScenarioPreset<T> {
   id: string;

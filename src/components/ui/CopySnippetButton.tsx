@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react';
 import { Copy, Check } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '@/lib/confetti';
 import { useReducedMotionSafe } from '@/hooks/useReducedMotionSafe';
-import { sound } from '@/lib/sound-synthesizer';
+import { soundLazy as sound } from '@/lib/sound-lazy';
 import { cn } from '@/lib/utils';
 
 export interface CopySnippetButtonProps {
@@ -38,7 +38,7 @@ export function CopySnippetButton({
         const originX = (rect.left + rect.width / 2) / window.innerWidth;
         const originY = (rect.top + rect.height / 2) / window.innerHeight;
 
-        confetti({
+        fireConfetti({
           particleCount: 30,
           spread: 45,
           origin: { x: originX, y: originY },

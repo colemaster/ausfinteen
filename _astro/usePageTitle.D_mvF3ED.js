@@ -1,0 +1,1 @@
+import{r}from"./rolldown-runtime.BLXQ4ufn.js";import{C as t}from"./lucide-icons.DpFSvmxf.js";var n=r(t(),1),e=`AusTeen Money`;function i(r){n.useEffect(()=>{r?document.title=`${r} · ${e}`:document.title=e},[r])}export{i as t};

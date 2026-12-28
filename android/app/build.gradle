@@ -12,7 +12,11 @@ def derivedVersionCode = pkgParts[0] * 10000 + pkgParts[1] * 100 + pkgParts[2]
 
 android {
     namespace 'com.ausfintools.app'
-    compileSdk 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId "com.ausfintools.app"

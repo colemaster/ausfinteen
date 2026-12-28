@@ -2538,3 +2538,4 @@ Before modifying any code, conducted a full-codebase audit across build/config i
 - **Android APK (`npm run android:build`)**:
   - `BUILD SUCCESSFUL in 57s`, `versionCode 71700`, `versionName 7.17.0`, signed and verified with APK Signature Scheme v2 & v3.
   - APK size: `8.97 MB` (`AusFinTools-v7.15.0.apk`, removed) -> **`1.3 MB` (`AusFinTools-v7.17.0.apk`, `-85%`)** by skipping 10 duplicate JPEGs in `scripts/sync-android-assets.mjs` with transparent `.webp`/`.avif` fallback in `MainActivity.java`.
+- **CI Fix (`fix(test)`)**: Added `src/test-setup.ts` (`afterEach(cleanup)` for jsdom) wired via `setupFiles` in `vitest.config.ts` to eliminate DOM leakage when `isolate: false` reuses workers on 2-core CI runners (`59/59` files, `1,051/1,051` tests verified under `--maxWorkers=1`, `--maxWorkers=2` x2, and default pool).

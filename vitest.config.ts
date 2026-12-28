@@ -9,6 +9,7 @@ export default defineConfig({
     css: false,
     pool: 'forks',
     isolate: false,
+    setupFiles: ['./src/test-setup.ts'],
     deps: {
       optimizer: {
         client: {
